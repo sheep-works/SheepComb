@@ -8,11 +8,13 @@ import { ref, computed, onMounted } from 'vue'
 import { Split, Play, Trash2, Import, FileText, CheckCircle, AlertCircle, Download, Cpu, ChevronsLeft, ChevronsRight } from 'lucide-vue-next'
 import { useDiffStore } from '../../stores/diffStore'
 import { useShuttleStore } from '../../stores/shuttleStore'
+import { useAnalytics } from '../../composables/useAnalytics'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
 const store = useDiffStore()
 const shuttleStore = useShuttleStore()
+const { trackToolExecute, trackToolExport } = useAnalytics()
 const { t } = useI18n()
 const router = useRouter()
 const isChecked = ref(false)
@@ -91,6 +93,7 @@ const runCheckLines = () => {
   store.batchCheck()
   isChecked.value = true
   isBlockCheck.value = false
+  trackToolExecute('batch_diff', 'check_lines')
 }
 
 const runCheckBlock = () => {
@@ -99,6 +102,7 @@ const runCheckBlock = () => {
   store.batchCheckBlock()
   isChecked.value = true
   isBlockCheck.value = true
+  trackToolExecute('batch_diff', 'check_block')
 }
 
 const clearAll = () => {
@@ -310,6 +314,7 @@ const downloadHtml = () => {
   link.click()
   document.body.removeChild(link)
   URL.revokeObjectURL(url)
+  trackToolExport('batch_diff', 'html', { line_count: items.length })
 }
 </script>
 
@@ -323,24 +328,24 @@ const downloadHtml = () => {
           v-if="isSidebarCollapsed"
           class="sidebar-mini"
           @click="toggleSidebar"
-          :title="$t('tools.batch.expand_sidebar')"
+          :title="t('tools.batch.expand_sidebar')"
         >
           <button
             type="button"
             class="btn-toggle-sidebar mini-toggle"
             @click.stop="toggleSidebar"
-            :title="$t('tools.batch.expand_sidebar')"
+            :title="t('tools.batch.expand_sidebar')"
             aria-label="Expand sidebar"
           >
             <ChevronsRight :size="16" />
           </button>
           <div class="mini-title-wrapper">
-            <span class="mini-title">{{ $t('tools.batch.title_tool') }}</span>
+            <span class="mini-title">{{ t('tools.batch.title_tool') }}</span>
           </div>
           <div
             v-if="isChecked && diffCount > 0"
             class="mini-badge"
-            :title="$t('tools.batch.title_result', { count: diffCount })"
+            :title="t('tools.batch.title_result', { count: diffCount })"
           >
             {{ diffCount }}
           </div>
@@ -350,12 +355,12 @@ const downloadHtml = () => {
         <div v-show="!isSidebarCollapsed" class="sidebar-full">
           <div class="card">
           <div class="card-header space-between">
-            <h2>{{ $t('tools.batch.title_tool') }}</h2>
+            <h2>{{ t('tools.batch.title_tool') }}</h2>
             <button
               type="button"
               class="btn-toggle-sidebar"
               @click="toggleSidebar"
-              :title="$t('tools.batch.collapse_sidebar')"
+              :title="t('tools.batch.collapse_sidebar')"
               aria-label="Collapse sidebar"
             >
               <ChevronsLeft :size="16" />
@@ -363,48 +368,48 @@ const downloadHtml = () => {
           </div>
           <div class="action-list">
             <button class="btn primary" @click="runCheckBlock" :disabled="!store.srcText && !store.tgtText">
-              <Play :size="18" /> {{ $t('tools.batch.btn_check_block') }}
+              <Play :size="18" /> {{ t('tools.batch.btn_check_block') }}
             </button>
             <button class="btn outline" @click="runCheckLines" :disabled="!store.srcText && !store.tgtText">
-              <Split :size="18" /> {{ $t('tools.batch.btn_check_lines') }}
+              <Split :size="18" /> {{ t('tools.batch.btn_check_lines') }}
             </button>
 
             <button class="btn secondary" @click="handleImport">
-              <Import :size="18" /> {{ $t('tools.batch.btn_import') }}
+              <Import :size="18" /> {{ t('tools.batch.btn_import') }}
             </button>
 
             <button class="btn outline" @click="clearAll">
-              <Trash2 :size="18" /> {{ $t('tools.batch.btn_clear') }}
+              <Trash2 :size="18" /> {{ t('tools.batch.btn_clear') }}
             </button>
 
             <div class="result-settings" v-if="isChecked">
               <div class="filter-divider"></div>
               <label class="checkbox-label">
                 <input type="checkbox" v-model="showAllLines" />
-                <span>{{ $t('tools.batch.lbl_show_all') }}</span>
+                <span>{{ t('tools.batch.lbl_show_all') }}</span>
               </label>
 
               <button class="btn-outline-action" @click="downloadHtml">
-                <Download :size="14" /> {{ $t('tools.batch.btn_download_html') }}
+                <Download :size="14" /> {{ t('tools.batch.btn_download_html') }}
               </button>
             </div>
           </div>
 
           <div class="stats-box" v-if="srcLines || tgtLines">
             <div class="stat-item">
-              <span class="stat-label">{{ $t('tools.batch.lbl_old_text') }}</span>
-              <span class="stat-value">{{ $t('tools.batch.lines', { count: srcLines }) }}</span>
+              <span class="stat-label">{{ t('tools.batch.lbl_old_text') }}</span>
+              <span class="stat-value">{{ t('tools.batch.lines', { count: srcLines }) }}</span>
             </div>
             <div class="stat-item">
-              <span class="stat-label">{{ $t('tools.batch.lbl_new_text') }}</span>
-              <span class="stat-value">{{ $t('tools.batch.lines', { count: tgtLines }) }}</span>
+              <span class="stat-label">{{ t('tools.batch.lbl_new_text') }}</span>
+              <span class="stat-value">{{ t('tools.batch.lines', { count: tgtLines }) }}</span>
             </div>
           </div>
         </div>
 
         <div class="alert-info">
           <AlertCircle :size="16" />
-          <p>{{ $t('tools.batch.alert_hint') }}</p>
+          <p>{{ t('tools.batch.alert_hint') }}</p>
         </div>
         </div>
       </aside>
@@ -415,24 +420,24 @@ const downloadHtml = () => {
         <div class="input-grid" v-if="!isChecked">
           <div class="card">
             <div class="card-header">
-              <h3>{{ $t('tools.batch.title_old') }}</h3>
+              <h3>{{ t('tools.batch.title_old') }}</h3>
             </div>
-            <textarea v-model="store.srcText" class="diff-textarea" :placeholder="$t('tools.batch.placeholder_old')"></textarea>
+            <textarea v-model="store.srcText" class="diff-textarea" :placeholder="t('tools.batch.placeholder_old')"></textarea>
           </div>
           <div class="card">
             <div class="card-header">
-              <h3>{{ $t('tools.batch.title_new') }}</h3>
+              <h3>{{ t('tools.batch.title_new') }}</h3>
             </div>
-            <textarea v-model="store.tgtText" class="diff-textarea" :placeholder="$t('tools.batch.placeholder_new')"></textarea>
+            <textarea v-model="store.tgtText" class="diff-textarea" :placeholder="t('tools.batch.placeholder_new')"></textarea>
           </div>
         </div>
 
         <!-- Result Area -->
         <div class="card result-card" v-else>
           <div class="card-header space-between">
-            <h2>{{ $t('tools.batch.title_result', { count: diffCount }) }}</h2>
+            <h2>{{ t('tools.batch.title_result', { count: diffCount }) }}</h2>
             <button class="btn-sm" @click="handleEditInput">
-              <FileText :size="14" /> {{ $t('tools.batch.btn_edit_input') }}
+              <FileText :size="14" /> {{ t('tools.batch.btn_edit_input') }}
             </button>
           </div>
           <div class="table-container">
@@ -440,9 +445,9 @@ const downloadHtml = () => {
               <thead>
                 <tr>
                   <th class="w-idx">No.</th>
-                  <th class="w-text">{{ $t('tools.batch.html_th_old') }}</th>
-                  <th class="w-text">{{ $t('tools.batch.html_th_new') }}</th>
-                  <th class="w-diff">{{ $t('tools.batch.th_result') }}</th>
+                  <th class="w-text">{{ t('tools.batch.html_th_old') }}</th>
+                  <th class="w-text">{{ t('tools.batch.html_th_new') }}</th>
+                  <th class="w-diff">{{ t('tools.batch.th_result') }}</th>
                 </tr>
               </thead>
               <tbody>

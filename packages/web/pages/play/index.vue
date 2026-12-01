@@ -26,7 +26,7 @@ const playItems = computed(() => [
         <Gamepad2 :size="32" />
       </div>
       <div class="header-text">
-        <h1>{{ $t('index.category_play', '遊ぶ（実験・学び）') }}</h1>
+        <h1>{{ t('index.category_play', '遊ぶ（実験・学び）') }}</h1>
         <p class="subtitle">
           アルゴリズムの挙動やテキスト処理のロジックを直感的に学べる実験スペースです。
         </p>

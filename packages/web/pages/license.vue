@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { ShieldCheck, Package, ExternalLink, ChevronDown, ChevronUp, Copy, Check } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 useHead({
   meta: [
@@ -310,8 +313,8 @@ const toggleExpand = (item: OssItem) => {
         <ShieldCheck :size="28" class="header-icon" />
       </div>
       <div class="header-text">
-        <h1 class="page-title">{{ $t('license.title') }}</h1>
-        <p class="page-subtitle">{{ $t('license.subtitle') }}</p>
+        <h1 class="page-title">{{ t('license.title') }}</h1>
+        <p class="page-subtitle">{{ t('license.subtitle') }}</p>
       </div>
     </div>
 
@@ -321,7 +324,7 @@ const toggleExpand = (item: OssItem) => {
         <div class="card-header-row">
           <div class="title-with-badge">
             <span class="app-icon">🐑</span>
-            <h2>{{ $t('license.app_license_title') }}</h2>
+            <h2>{{ t('license.app_license_title') }}</h2>
             <span class="badge-license badge-mit">MIT License</span>
           </div>
           <button
@@ -335,7 +338,7 @@ const toggleExpand = (item: OssItem) => {
           </button>
         </div>
 
-        <p class="section-desc">{{ $t('license.app_license_desc') }}</p>
+        <p class="section-desc">{{ t('license.app_license_desc') }}</p>
 
         <pre class="license-pre"><code>{{ sheepCombLicense }}</code></pre>
       </div>
@@ -346,9 +349,9 @@ const toggleExpand = (item: OssItem) => {
       <div class="section-title-group">
         <div class="section-title-with-icon">
           <Package :size="20" class="section-icon" />
-          <h2>{{ $t('license.oss_license_title') }}</h2>
+          <h2>{{ t('license.oss_license_title') }}</h2>
         </div>
-        <p class="section-desc">{{ $t('license.oss_license_desc') }}</p>
+        <p class="section-desc">{{ t('license.oss_license_desc') }}</p>
       </div>
 
       <div class="oss-grid">
@@ -384,7 +387,7 @@ const toggleExpand = (item: OssItem) => {
 
           <div class="oss-card-actions">
             <button class="btn-toggle-license" @click="toggleExpand(item)">
-              <span>{{ item.expanded ? $t('license.hide_license') : $t('license.view_license') }}</span>
+              <span>{{ item.expanded ? t('license.hide_license') : t('license.view_license') }}</span>
               <ChevronUp v-if="item.expanded" :size="14" />
               <ChevronDown v-else :size="14" />
             </button>

@@ -5,14 +5,16 @@ import {
   Database, Zap, Code2, Box, Cloud, 
   Split, Search, Scissors, Percent, 
   Bell as BellIcon, Gamepad2, Sparkles, 
-  ArrowRight, Layers, CheckCircle2
+  ArrowRight, Layers, CheckCircle2, ShieldCheck
 } from 'lucide-vue-next'
+import { useAnalytics } from '~/composables/useAnalytics'
 
 definePageMeta({
   title: 'Home',
 })
 
 const { t } = useI18n()
+const { isAnalyticsOptedOut } = useAnalytics()
 
 // 1. 左カラム: 基幹パイプライン (SheepShuttle - Teal / Emerald)
 const shuttleSteps = computed(() => [
@@ -137,9 +139,9 @@ const playgroundLinks = computed(() => [
           SheepComb<span class="gradient-text">Web</span>
         </h1>
         <p class="hero-subtitle">
-          {{ $t('index.hero_subtitle_1', '翻訳データ処理・解析プラットフォーム') }}
+          {{ t('index.hero_subtitle_1', '翻訳データ処理・解析プラットフォーム') }}
           <br />
-          {{ $t('index.hero_subtitle_2', '多言語アセットを自在にパースして構造化し、AI＆LLMでの処理を可能に') }}
+          {{ t('index.hero_subtitle_2', '多言語アセットを自在にパースして構造化し、AI＆LLMでの処理を可能に') }}
         </p>
       </div>
     </section>
@@ -283,6 +285,21 @@ const playgroundLinks = computed(() => [
 
     </div>
 
+    <!-- プライバシー & 統計オプトアウト通知 -->
+    <div class="privacy-notice-banner">
+      <div class="privacy-notice-content">
+        <ShieldCheck :size="18" class="privacy-icon" />
+        <p class="privacy-text">{{ t('index.privacy_notice_desc') }}</p>
+      </div>
+      <label class="privacy-opt-out-control">
+        <span class="opt-out-label">{{ t('index.analytics_opt_out') }}</span>
+        <span class="switch-toggle">
+          <input type="checkbox" v-model="isAnalyticsOptedOut" />
+          <span class="switch-slider"></span>
+        </span>
+      </label>
+    </div>
+
     <!-- 区切り線 -->
     <div class="section-divider">
       <hr />
@@ -294,7 +311,7 @@ const playgroundLinks = computed(() => [
       <div class="playground-header">
         <h2 class="playground-title">
           <Gamepad2 :size="20" class="heading-icon icon-play" />
-          <span>{{ $t('index.category_play', '実験 & 遊び場') }}</span>
+          <span>{{ t('index.category_play', '実験 & 遊び場') }}</span>
         </h2>
         <p class="playground-subtext">好奇心を刺激するアルゴリズムのインタラクティブ可視化</p>
       </div>
@@ -865,12 +882,121 @@ const playgroundLinks = computed(() => [
 }
 
 /* ===================================================
+   プライバシー通知 & 統計オプトアウト
+   =================================================== */
+.privacy-notice-banner {
+  margin-top: 2.25rem;
+  padding: 0.9rem 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.privacy-notice-content {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 260px;
+}
+
+.privacy-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.privacy-text {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.privacy-opt-out-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+  transition: var(--transition);
+}
+
+.privacy-opt-out-control:hover {
+  border-color: var(--border-accent);
+}
+
+.opt-out-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.switch-toggle {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.switch-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--bg-hover, #313244);
+  border: 1px solid var(--border);
+  transition: 0.2s;
+  border-radius: 20px;
+}
+
+.switch-slider::before {
+  position: absolute;
+  content: "";
+  height: 14px;
+  width: 14px;
+  left: 2px;
+  bottom: 2px;
+  background-color: var(--text-muted, #a6adc8);
+  transition: 0.2s;
+  border-radius: 50%;
+}
+
+.switch-toggle input:checked + .switch-slider {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+.switch-toggle input:checked + .switch-slider::before {
+  transform: translateX(16px);
+  background-color: #ffffff;
+}
+
+/* ===================================================
    区切り線
    =================================================== */
 .section-divider {
   position: relative;
   text-align: center;
-  margin: 3.5rem 0 2rem;
+  margin: 2.25rem 0 2rem;
 }
 
 .section-divider hr {

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ExternalLink, ShieldCheck, Github, Globe, History } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
 
+const { t } = useI18n()
 const localePath = useLocalePath()
 
 const config = useRuntimeConfig()
@@ -18,7 +20,7 @@ const appVersion = computed(() => {
           <span class="brand-title">SheepComb</span>
           <span class="brand-version-badge">v{{ appVersion }}</span>
         </NuxtLink>
-        <p class="brand-desc">{{ $t('footer.desc') }}</p>
+        <p class="brand-desc">{{ t('footer.desc') }}</p>
       </div>
 
       <nav class="footer-links" aria-label="Footer Navigation">
@@ -29,7 +31,7 @@ const appVersion = computed(() => {
           class="footer-link"
         >
           <Globe :size="15" class="link-icon" />
-          <span>{{ $t('footer.official_site') }}</span>
+          <span>{{ t('footer.official_site') }}</span>
           <ExternalLink :size="12" class="ext-icon" />
         </a>
 
@@ -40,26 +42,26 @@ const appVersion = computed(() => {
           class="footer-link"
         >
           <Github :size="15" class="link-icon" />
-          <span>{{ $t('footer.github') }}</span>
+          <span>{{ t('footer.github') }}</span>
           <ExternalLink :size="12" class="ext-icon" />
         </a>
 
         <NuxtLink :to="localePath('/changelog')" class="footer-link">
           <History :size="15" class="link-icon" />
-          <span>{{ $t('footer.changelog') }}</span>
+          <span>{{ t('footer.changelog') }}</span>
         </NuxtLink>
 
         <NuxtLink to="/license" class="footer-link">
           <ShieldCheck :size="15" class="link-icon" />
-          <span>{{ $t('footer.license') }}</span>
+          <span>{{ t('footer.license') }}</span>
         </NuxtLink>
       </nav>
     </div>
 
     <div class="footer-bottom">
-      <p class="copyright">{{ $t('footer.copyright') }}</p>
+      <p class="copyright">{{ t('footer.copyright') }}</p>
       <div class="footer-meta">
-        <NuxtLink :to="localePath('/changelog')" class="version-label version-label-link" :title="$t('footer.changelog')">Release v{{ appVersion }}</NuxtLink>
+        <NuxtLink :to="localePath('/changelog')" class="version-label version-label-link" :title="t('footer.changelog')">Release v{{ appVersion }}</NuxtLink>
       </div>
     </div>
   </footer>

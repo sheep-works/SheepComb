@@ -378,6 +378,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import type { LqaIssueReview } from '~/types/bell';
 import { useBellIssueManager } from '~/composables/useBellIssueManager';
 import { useShuttleStore } from '~/stores/shuttleStore';
+import { useAnalytics } from '~/composables/useAnalytics';
 import MediaImage from '~/components/bell/MediaImage.vue';
 import MediaVideo from '~/components/bell/MediaVideo.vue';
 
@@ -387,6 +388,7 @@ definePageMeta({
 
 const shuttleStore = useShuttleStore();
 const router = useRouter();
+const { trackToolExecute } = useAnalytics();
 
 function sendToShuttle() {
   if (issues.value.length === 0) {
@@ -394,6 +396,7 @@ function sendToShuttle() {
     return;
   }
   shuttleStore.loadBellAsShwv(issues.value as any, folderName.value || 'lqa_issues.json');
+  trackToolExecute('bell', 'send_to_shuttle', { issue_count: issues.value.length });
   showToast('⚙️ Shuttle 管理画面へ転送しました (MediaMetadata埋込済)', 'success');
   router.push('/shuttle/manage');
 }

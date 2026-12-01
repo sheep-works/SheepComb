@@ -131,6 +131,7 @@ import Toolbar from '~/components/groom/Toolbar.vue';
 import BlockCard from '~/components/groom/BlockCard.vue';
 import DropZone from '~/components/groom/DropZone.vue';
 import SplitNewlineModal from '~/components/groom/SplitNewlineModal.vue';
+import { useAnalytics } from '~/composables/useAnalytics';
 
 definePageMeta({
   title: '対訳作成支援',
@@ -139,6 +140,7 @@ definePageMeta({
 const groomStore = useGroomStore();
 const shuttleStore = useShuttleStore();
 const router = useRouter();
+const { trackToolExecute, trackToolExport } = useAnalytics();
 
 function handleSendToShuttle(target: 'parser' | 'analyzer' | 'manage') {
   if (sheets.value.length === 0 || currentBlocks.value.length === 0) {
@@ -148,14 +150,17 @@ function handleSendToShuttle(target: 'parser' | 'analyzer' | 'manage') {
 
   if (target === 'parser') {
     shuttleStore.importFromGroom(sheets.value);
+    trackToolExecute('groom', 'send_to_shuttle', { target: 'parser' });
     showToast('🚀 Shuttle パース画面へ転送しました');
     router.push('/shuttle/parser');
   } else if (target === 'analyzer') {
     shuttleStore.loadGroomAsShwv(sheets.value);
+    trackToolExecute('groom', 'send_to_shuttle', { target: 'analyzer' });
     showToast('⚡ Shuttle 解析画面へ転送しました');
     router.push('/shuttle/analyzer');
   } else if (target === 'manage') {
     shuttleStore.loadGroomAsShwv(sheets.value);
+    trackToolExecute('groom', 'send_to_shuttle', { target: 'manage' });
     showToast('⚙️ Shuttle 管理画面へ転送しました');
     router.push('/shuttle/manage');
   }
@@ -250,6 +255,7 @@ function handleStartAlign(extractedSheets: SheetData[]) {
   sheets.value = extractedSheets;
   activeSheetIndex.value = 0;
   currentView.value = 'editor';
+  trackToolExecute('groom', 'start_align', { sheet_count: extractedSheets.length });
 }
 
 async function handleFileLoaded(file: File) {
@@ -452,6 +458,7 @@ function handleApplySplit(payload: {
 async function handleCopyTsv() {
   const tsv = exportToPaddedTsv(currentBlocks.value, currentSheet.value.sheetName);
   await navigator.clipboard.writeText(tsv);
+  trackToolExport('groom', 'tsv_clipboard');
   showToast('📋 TSV をクリップボードにコピーしました（Excelに貼付可能）');
 }
 
@@ -470,6 +477,7 @@ async function handleExportXlsx() {
   a.download = fileName;
   a.click();
   URL.revokeObjectURL(url);
+  trackToolExport('groom', 'xlsx', { sheet_count: sheets.value.length });
   showToast('💾 Excel ファイルをダウンロードしました');
 }
 </script>

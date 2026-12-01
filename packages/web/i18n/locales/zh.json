@@ -2,6 +2,8 @@
   "common": {
     "save": "保存",
     "cancel": "取消",
+    "collapse_all": "全部折叠",
+    "expand_all": "全部展开",
     "reset_confirm": "确定要重置所有项目数据吗？此操作无法撤销。",
     "reset_project": "重置项目",
     "reset_all_title": "重置所有数据",
@@ -75,7 +77,9 @@
     "batch_desc": "左右文本的快速批量比较",
     "concordance_desc": "基于FlexSearch的高速一致性搜索",
     "edit_distance_desc": "可视化两个字符串之间的编辑距离与转换步骤",
-    "chunk_desc": "按字符数或Token将长文本分割为块"
+    "chunk_desc": "按字符数或Token将长文本分割为块",
+    "privacy_notice_desc": "上传的数据和分析结果不会发送到外部，也可离线使用。为掌握使用情况，仅收集执行次数等匿名使用统计信息。",
+    "analytics_opt_out": "不发送统计信息"
   },
   "shuttle": {
     "constructor": {
@@ -108,6 +112,8 @@
       "msg_parse_success": "解析完成",
       "msg_error": "错误: {message}",
       "msg_filter_applied": "已应用过滤",
+      "msg_filter_applied_with_count": "已应用过滤 (已删除 {count} 行)",
+      "msg_filter_applied_none": "已应用过滤 (未删除任何行)",
       "err_sampling_target": "目标字符数必须 >= 1",
       "msg_sampling_applied": "已应用抽样 (目标: {chars}, 种子: {seed})",
       "upload_title": "文件上传",

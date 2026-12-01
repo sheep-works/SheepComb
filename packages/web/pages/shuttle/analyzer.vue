@@ -9,17 +9,19 @@ definePageMeta({
 })
 
 import { ref, computed, onMounted } from 'vue'
-import { FileUp, Trash2, Play, CheckCircle, AlertCircle, Database, Book, Layers, Download, ArrowRight, Settings2, BarChart2, Search, ChevronsLeft, ChevronsRight } from 'lucide-vue-next'
+import { FileUp, Trash2, Play, CheckCircle, AlertCircle, Database, Book, Layers, Download, ArrowRight, Settings2, BarChart2, Search, ChevronsLeft, ChevronsRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-vue-next'
 import { useShuttleStore } from '../../stores/shuttleStore'
 import { initWasm, getWasm } from '~/utils/wasm'
 import { FileIO } from '../../utils/fileIO'
 import { useI18n } from 'vue-i18n'
 import AppCardCollapse from '../../components/common/AppCardCollapse.vue'
+import { useAnalytics } from '../../composables/useAnalytics'
 import type { ShWvData } from '@sheep-family/types'
 
 const store = useShuttleStore()
 const router = useRouter()
 const { t } = useI18n()
+const { trackToolExecute, trackToolExport } = useAnalytics()
 
 const isProcessing = ref(false)
 const statusMsg = ref({ text: '', type: 'info' as 'info' | 'success' | 'error' })
@@ -58,6 +60,17 @@ onMounted(() => {
 const isTargetOpen = ref(true)
 const isTmTbOpen = ref(false)
 const isActionOpen = ref(true)
+
+const hasAnyCardOpen = computed(() =>
+  isTargetOpen.value || isTmTbOpen.value || isActionOpen.value
+)
+
+const toggleAllCards = () => {
+  const next = !hasAnyCardOpen.value
+  isTargetOpen.value = next
+  isTmTbOpen.value = next
+  isActionOpen.value = next
+}
 
 // ファイル状態
 const targetFiles = ref<File[]>([])
@@ -342,6 +355,12 @@ async function doAnalyzeAndStructure(skipAnalysis = false) {
     // 6. ウェイト集計
     doWeightedCount()
 
+    trackToolExecute('analyzer', skipAnalysis ? 'structure_only' : 'analyze_and_structure', {
+      has_tm: hasTm.value,
+      has_tb: hasTb.value,
+      unit_count: store.shwvUnitCount,
+    })
+
     statusMsg.value = { text: `解析と構造化が完了しました (${store.shwvUnitCount} セグメント)`, type: 'success' }
   } catch (err: any) {
     console.error(err)
@@ -354,6 +373,7 @@ async function doAnalyzeAndStructure(skipAnalysis = false) {
 function downloadShwv() {
   if (!store.hasData || !store.shuttle.data) return
   FileIO.downloadJson(store.shuttle.data, `${projectName.value || 'Project'}.shwv.json`)
+  trackToolExport('analyzer', 'shwv_json', { unit_count: store.shwvUnitCount })
 }
 </script>
 
@@ -398,15 +418,27 @@ function downloadShwv() {
               <BarChart2 :size="15" class="header-icon" />
               <span class="sidebar-title">Analyzer</span>
             </div>
-            <button
-              type="button"
-              class="btn-toggle-sidebar"
-              @click="toggleSidebar"
-              :title="t('tools.batch.collapse_sidebar') || 'サイドバーを折りたたむ'"
-              aria-label="Collapse sidebar"
-            >
-              <ChevronsLeft :size="16" />
-            </button>
+            <div class="sidebar-header-actions">
+              <button
+                type="button"
+                class="btn-toggle-sidebar"
+                @click="toggleAllCards"
+                :title="hasAnyCardOpen ? t('common.collapse_all') : t('common.expand_all')"
+                :aria-label="hasAnyCardOpen ? t('common.collapse_all') : t('common.expand_all')"
+              >
+                <ChevronsDownUp v-if="hasAnyCardOpen" :size="15" />
+                <ChevronsUpDown v-else :size="15" />
+              </button>
+              <button
+                type="button"
+                class="btn-toggle-sidebar"
+                @click="toggleSidebar"
+                :title="t('tools.batch.collapse_sidebar') || 'サイドバーを折りたたむ'"
+                aria-label="Collapse sidebar"
+              >
+                <ChevronsLeft :size="16" />
+              </button>
+            </div>
           </div>
         
         <!-- 1. 翻訳対象ファイル -->
@@ -711,6 +743,12 @@ function downloadShwv() {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.sidebar-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .sidebar-title {

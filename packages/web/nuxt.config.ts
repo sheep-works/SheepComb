@@ -22,7 +22,7 @@ export default defineNuxtConfig({
           async: true
         },
         {
-          innerHTML: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-PFT0GHJFSL');`
+          innerHTML: `try{if(localStorage.getItem('sheepcomb_analytics_opt_out')==='true'){window['ga-disable-G-PFT0GHJFSL']=true;}}catch(e){}window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-PFT0GHJFSL',{send_page_view:false});`
         },
         {
           id: '_bownow_ts',

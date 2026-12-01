@@ -92,44 +92,44 @@ const handleLocaleChange = (event: Event) => {
         <div class="nav-item has-dropdown">
           <button class="nav-group-trigger" :class="{ active: route.path.startsWith('/shuttle') }">
             <Database :size="16" />
-            <span>{{ $t('header.nav.shuttle', 'Shuttle') }}</span>
+            <span>{{ t('header.nav.shuttle', 'Shuttle') }}</span>
             <ChevronDown :size="14" class="chevron" />
           </button>
           <div class="dropdown-menu">
             <NuxtLink to="/shuttle/parser" class="dropdown-item" active-class="active">
               <Database :size="14" />
               <div class="item-text">
-                <span class="label">{{ $t('header.nav.parser', 'Parser') }}</span>
-                <span class="desc">{{ $t('header.nav.parser_desc', 'ファイル構文解析・抽出') }}</span>
+                <span class="label">{{ t('header.nav.parser', 'Parser') }}</span>
+                <span class="desc">{{ t('header.nav.parser_desc', 'ファイル構文解析・抽出') }}</span>
               </div>
             </NuxtLink>
             <NuxtLink to="/shuttle/analyzer" class="dropdown-item" active-class="active">
               <Zap :size="14" />
               <div class="item-text">
-                <span class="label">{{ $t('header.nav.analyzer', 'Analyzer') }}</span>
-                <span class="desc">{{ $t('header.nav.analyzer_desc', 'TM/TB一致率・類似度解析') }}</span>
+                <span class="label">{{ t('header.nav.analyzer', 'Analyzer') }}</span>
+                <span class="desc">{{ t('header.nav.analyzer_desc', 'TM/TB一致率・類似度解析') }}</span>
               </div>
             </NuxtLink>
             <NuxtLink to="/shuttle/manage" class="dropdown-item" active-class="active">
               <Code2 :size="14" />
               <div class="item-text">
-                <span class="label">{{ $t('header.nav.manage', 'Manage') }}</span>
-                <span class="desc">{{ $t('header.nav.manage_desc', 'プロジェクトデータ確認・編集') }}</span>
+                <span class="label">{{ t('header.nav.manage', 'Manage') }}</span>
+                <span class="desc">{{ t('header.nav.manage_desc', 'プロジェクトデータ確認・編集') }}</span>
               </div>
             </NuxtLink>
             <NuxtLink to="/shuttle/builder" class="dropdown-item" active-class="active">
               <Hammer :size="14" />
               <div class="item-text">
-                <span class="label">{{ $t('header.nav.builder', 'Builder') }}</span>
-                <span class="desc">{{ $t('header.nav.builder_desc', 'バイリンガルファイル再構築') }}</span>
+                <span class="label">{{ t('header.nav.builder', 'Builder') }}</span>
+                <span class="desc">{{ t('header.nav.builder_desc', 'バイリンガルファイル再構築') }}</span>
               </div>
             </NuxtLink>
             <div class="dropdown-divider"></div>
             <NuxtLink to="/shuttle/api" class="dropdown-item" active-class="active">
               <Cloud :size="14" />
               <div class="item-text">
-                <span class="label">{{ $t('header.nav.api', 'API Pipeline') }}</span>
-                <span class="desc">{{ $t('header.nav.api_desc', 'AI/LLM自動翻訳パイプライン') }}</span>
+                <span class="label">{{ t('header.nav.api', 'API Pipeline') }}</span>
+                <span class="desc">{{ t('header.nav.api_desc', 'AI/LLM自動翻訳パイプライン') }}</span>
               </div>
             </NuxtLink>
           </div>
@@ -164,36 +164,36 @@ const handleLocaleChange = (event: Event) => {
         <div class="nav-item has-dropdown">
           <button class="nav-group-trigger" :class="{ active: route.path.startsWith('/tools') }">
             <Split :size="16" />
-            <span>{{ $t('header.nav.tools', 'Tools') }}</span>
+            <span>{{ t('header.nav.tools', 'Tools') }}</span>
             <ChevronDown :size="14" class="chevron" />
           </button>
           <div class="dropdown-menu">
             <NuxtLink to="/tools/batch" class="dropdown-item" active-class="active">
               <Split :size="14" />
               <div class="item-text">
-                <span class="label">{{ $t('header.nav.batch', 'Diff') }}</span>
-                <span class="desc">{{ $t('header.nav.batch_desc', 'テキスト・TM差分検証') }}</span>
+                <span class="label">{{ t('header.nav.batch', 'Diff') }}</span>
+                <span class="desc">{{ t('header.nav.batch_desc', 'テキスト・TM差分検証') }}</span>
               </div>
             </NuxtLink>
             <NuxtLink to="/tools/concordance" class="dropdown-item" active-class="active">
               <Search :size="14" />
               <div class="item-text">
-                <span class="label">{{ $t('header.nav.concordance', 'Concordance') }}</span>
-                <span class="desc">{{ $t('header.nav.concordance_desc', '用例・文脈検索') }}</span>
+                <span class="label">{{ t('header.nav.concordance', 'Concordance') }}</span>
+                <span class="desc">{{ t('header.nav.concordance_desc', '用例・文脈検索') }}</span>
               </div>
             </NuxtLink>
             <NuxtLink to="/tools/check-percentage" class="dropdown-item" active-class="active">
               <Percent :size="14" />
               <div class="item-text">
-                <span class="label">{{ $t('header.nav.check_percentage', 'Match %') }}</span>
-                <span class="desc">{{ $t('header.nav.check_percentage_desc', '類似度・一致率計算') }}</span>
+                <span class="label">{{ t('header.nav.check_percentage', 'Match %') }}</span>
+                <span class="desc">{{ t('header.nav.check_percentage_desc', '類似度・一致率計算') }}</span>
               </div>
             </NuxtLink>
             <NuxtLink to="/tools/chunk" class="dropdown-item" active-class="active">
               <Scissors :size="14" />
               <div class="item-text">
-                <span class="label">{{ $t('header.nav.chunk', 'Chunk') }}</span>
-                <span class="desc">{{ $t('header.nav.chunk_desc', 'テキスト分割') }}</span>
+                <span class="label">{{ t('header.nav.chunk', 'Chunk') }}</span>
+                <span class="desc">{{ t('header.nav.chunk_desc', 'テキスト分割') }}</span>
               </div>
             </NuxtLink>
           </div>
@@ -203,15 +203,15 @@ const handleLocaleChange = (event: Event) => {
         <div class="nav-item has-dropdown">
           <button class="nav-group-trigger" :class="{ active: route.path.startsWith('/play') }">
             <Gamepad2 :size="16" />
-            <span>{{ $t('header.nav.play', 'Play') }}</span>
+            <span>{{ t('header.nav.play', 'Play') }}</span>
             <ChevronDown :size="14" class="chevron" />
           </button>
           <div class="dropdown-menu">
             <NuxtLink to="/play/edit-distance" class="dropdown-item" active-class="active">
               <Sparkles :size="14" />
               <div class="item-text">
-                <span class="label">{{ $t('header.nav.edit_distance', 'Edit Distance') }}</span>
-                <span class="desc">{{ $t('header.nav.edit_distance_desc', 'レーベンシュタイン距離可視化') }}</span>
+                <span class="label">{{ t('header.nav.edit_distance', 'Edit Distance') }}</span>
+                <span class="desc">{{ t('header.nav.edit_distance_desc', 'レーベンシュタイン距離可視化') }}</span>
               </div>
             </NuxtLink>
           </div>
@@ -221,7 +221,7 @@ const handleLocaleChange = (event: Event) => {
         <div class="nav-item">
           <NuxtLink to="/manual" class="nav-group-trigger nav-link-btn" :class="{ active: route.path.startsWith('/manual') }">
             <BookOpen :size="16" />
-            <span>{{ $t('header.nav.manual', 'Manual') }}</span>
+            <span>{{ t('header.nav.manual', 'Manual') }}</span>
           </NuxtLink>
         </div>
       </div>
@@ -236,7 +236,7 @@ const handleLocaleChange = (event: Event) => {
         </select>
       </div>
       
-      <button class="btn-reset-all" @click="handleResetAll" :title="$t('common.reset_all_title', '全データ初期化')">
+      <button class="btn-reset-all" @click="handleResetAll" :title="t('common.reset_all_title', '全データ初期化')">
         <Trash2 :size="16" />
       </button>
 

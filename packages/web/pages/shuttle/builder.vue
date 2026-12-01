@@ -9,16 +9,18 @@ definePageMeta({
 })
 
 import { ref, computed, watch, onMounted } from 'vue'
-import { FileUp, Trash2, Download, Hammer, Loader2, CheckCircle, AlertTriangle, Archive, HelpCircle, ChevronsLeft, ChevronsRight } from 'lucide-vue-next'
+import { FileUp, Trash2, Download, Hammer, Loader2, CheckCircle, AlertTriangle, Archive, HelpCircle, ChevronsLeft, ChevronsRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useShuttleStore } from '../../stores/shuttleStore'
 import { FileIO } from '../../utils/fileIO'
 import JSZip from 'jszip'
 import AppCardCollapse from '../../components/common/AppCardCollapse.vue'
+import { useAnalytics } from '../../composables/useAnalytics'
 import type { ShWvData, ShWvFileInfo } from '@sheep-family/types'
 
 const store = useShuttleStore()
 const { t } = useI18n()
+const { trackToolExecute, trackToolExport } = useAnalytics()
 
 const isSidebarCollapsed = ref(false)
 
@@ -54,6 +56,17 @@ const jsonInput = ref<HTMLInputElement | null>(null)
 const isXliffOpen = ref(true)
 const isShwvOpen = ref(false)
 const isActionsOpen = ref(false)
+
+const hasAnyCardOpen = computed(() =>
+  isXliffOpen.value || isShwvOpen.value || isActionsOpen.value
+)
+
+const toggleAllCards = () => {
+  const next = !hasAnyCardOpen.value
+  isXliffOpen.value = next
+  isShwvOpen.value = next
+  isActionsOpen.value = next
+}
 
 interface XliffFileState {
   name: string
@@ -295,6 +308,10 @@ const doBuild = async () => {
   }
 
   isProcessing.value = false
+  trackToolExecute('builder', 'build', {
+    success_count: successCount,
+    error_count: errorCount,
+  })
   if (errorCount > 0) {
     store.setStatus(t('shuttle.builder.msg_error', { message: `${successCount} built successfully, ${errorCount} failed.` }), 'error')
   } else {
@@ -306,6 +323,8 @@ const doBuild = async () => {
 const downloadFile = (file: XliffFileState) => {
   if (file.rebuiltContent) {
     FileIO.download(file.rebuiltContent, file.name)
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'xliff'
+    trackToolExport('builder', ext)
   }
 }
 
@@ -322,6 +341,7 @@ const downloadAllAsZip = async () => {
   try {
     const blob = await zip.generateAsync({ type: 'blob' })
     FileIO.download(blob, 'rebuilt_bilingual_files.zip')
+    trackToolExport('builder', 'zip', { file_count: successFiles.length })
   } catch (err: any) {
     console.error('ZIP generation failed:', err)
     store.setStatus(t('shuttle.builder.msg_error', { message: 'ZIP generation failed' }), 'error')
@@ -360,13 +380,13 @@ const getUnitsCountString = (matchedIndex: number) => {
           v-if="isSidebarCollapsed"
           class="sidebar-mini"
           @click="toggleSidebar"
-          :title="$t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
+          :title="t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
         >
           <button
             type="button"
             class="btn-toggle-sidebar mini-toggle"
             @click.stop="toggleSidebar"
-            :title="$t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
+            :title="t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
             aria-label="Expand sidebar"
           >
             <ChevronsRight :size="16" />
@@ -390,22 +410,34 @@ const getUnitsCountString = (matchedIndex: number) => {
               <Hammer :size="15" class="header-icon" />
               <span class="sidebar-title">Builder</span>
             </div>
-            <button
-              type="button"
-              class="btn-toggle-sidebar"
-              @click="toggleSidebar"
-              :title="$t('tools.batch.collapse_sidebar') || 'サイドバーを折りたたむ'"
-              aria-label="Collapse sidebar"
-            >
-              <ChevronsLeft :size="16" />
-            </button>
+            <div class="sidebar-header-actions">
+              <button
+                type="button"
+                class="btn-toggle-sidebar"
+                @click="toggleAllCards"
+                :title="hasAnyCardOpen ? t('common.collapse_all') : t('common.expand_all')"
+                :aria-label="hasAnyCardOpen ? t('common.collapse_all') : t('common.expand_all')"
+              >
+                <ChevronsDownUp v-if="hasAnyCardOpen" :size="15" />
+                <ChevronsUpDown v-else :size="15" />
+              </button>
+              <button
+                type="button"
+                class="btn-toggle-sidebar"
+                @click="toggleSidebar"
+                :title="t('tools.batch.collapse_sidebar') || 'サイドバーを折りたたむ'"
+                aria-label="Collapse sidebar"
+              >
+                <ChevronsLeft :size="16" />
+              </button>
+            </div>
           </div>
         <!-- Bilingual Files Card -->
-        <AppCardCollapse v-model:open="isXliffOpen" :title="$t('shuttle.builder.upload_xliff')">
+        <AppCardCollapse v-model:open="isXliffOpen" :title="t('shuttle.builder.upload_xliff')">
           <template #header>
             <div class="card-title-group">
               <FileUp :size="16" class="header-icon" />
-              <h2 class="card-title">{{ $t('shuttle.builder.upload_xliff') }}</h2>
+              <h2 class="card-title">{{ t('shuttle.builder.upload_xliff') }}</h2>
             </div>
           </template>
           <template #actions>
@@ -423,30 +455,30 @@ const getUnitsCountString = (matchedIndex: number) => {
             @click="xliffInput?.click()"
           >
             <FileUp :size="24" class="drop-icon" />
-            <p v-if="xliffFiles.length === 0">{{ $t('shuttle.builder.upload_xliff_desc') }}</p>
-            <p v-else class="file-count">{{ $t('shuttle.parser.files_selected', { count: xliffFiles.length }) }}</p>
+            <p v-if="xliffFiles.length === 0">{{ t('shuttle.builder.upload_xliff_desc') }}</p>
+            <p v-else class="file-count">{{ t('shuttle.parser.files_selected', { count: xliffFiles.length }) }}</p>
             <input type="file" ref="xliffInput" hidden multiple accept=".xlf,.xliff,.mxliff,.mqxliff,.sdlxliff" @change="handleXliffSelect" />
           </div>
         </AppCardCollapse>
 
         <!-- ShWvData Card -->
-        <AppCardCollapse v-model:open="isShwvOpen" :title="$t('shuttle.builder.upload_shwv')">
+        <AppCardCollapse v-model:open="isShwvOpen" :title="t('shuttle.builder.upload_shwv')">
           <template #header>
             <div class="card-title-group">
               <FileUp :size="16" class="header-icon" />
-              <h2 class="card-title">{{ $t('shuttle.builder.upload_shwv') }}</h2>
+              <h2 class="card-title">{{ t('shuttle.builder.upload_shwv') }}</h2>
             </div>
           </template>
           <template #actions>
             <span v-if="shwvData" class="badge-mini badge-pass">
-              {{ $t('shuttle.builder.desc_units', { count: shwvData.body?.units?.length || 0 }) }}
+              {{ t('shuttle.builder.desc_units', { count: shwvData.body?.units?.length || 0 }) }}
             </span>
           </template>
 
           <div style="margin-bottom: 12px;" v-if="store.hasData">
             <label class="checkbox-label" style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem; color: var(--text-secondary);">
               <input type="checkbox" v-model="useActiveStoreData" style="accent-color: var(--accent);" />
-              <span>{{ $t('shuttle.builder.lbl_use_active_data') }}</span>
+              <span>{{ t('shuttle.builder.lbl_use_active_data') }}</span>
             </label>
           </div>
 
@@ -460,22 +492,22 @@ const getUnitsCountString = (matchedIndex: number) => {
             @click="jsonInput?.click()"
           >
             <FileUp :size="24" class="drop-icon" />
-            <p v-if="!shwvData">{{ $t('shuttle.builder.upload_shwv_desc') }}</p>
+            <p v-if="!shwvData">{{ t('shuttle.builder.upload_shwv_desc') }}</p>
             <p v-else class="file-count">{{ shwvFileName }}</p>
             <input type="file" ref="jsonInput" hidden accept=".json" @change="handleJsonSelect" />
           </div>
           <div v-else class="active-data-info" style="padding: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 0.82rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 4px;">
             <div style="font-weight: 600; color: var(--accent);">{{ shwvFileName }}</div>
-            <div style="font-size: 0.72rem; color: var(--text-muted);">{{ $t('shuttle.builder.desc_units', { count: store.shwvUnitCount }) }}</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted);">{{ t('shuttle.builder.desc_units', { count: store.shwvUnitCount }) }}</div>
           </div>
         </AppCardCollapse>
 
         <!-- Actions -->
-        <AppCardCollapse v-model:open="isActionsOpen" :title="$t('shuttle.parser.actions_title')">
+        <AppCardCollapse v-model:open="isActionsOpen" :title="t('shuttle.parser.actions_title')">
           <template #header>
             <div class="card-title-group">
               <Hammer :size="16" class="header-icon" />
-              <h2 class="card-title">{{ $t('shuttle.parser.actions_title') }}</h2>
+              <h2 class="card-title">{{ t('shuttle.parser.actions_title') }}</h2>
             </div>
           </template>
 
@@ -502,7 +534,7 @@ const getUnitsCountString = (matchedIndex: number) => {
             <button class="btn-run-build" @click="doBuild" :disabled="xliffFiles.length === 0 || !shwvData || isProcessing">
               <Loader2 v-if="isProcessing" class="spin" :size="16" />
               <Hammer v-else :size="16" />
-              <span>{{ isProcessing ? 'ビルド実行中...' : $t('shuttle.builder.btn_build') }}</span>
+              <span>{{ isProcessing ? 'ビルド実行中...' : t('shuttle.builder.btn_build') }}</span>
             </button>
 
             <!-- 2. サブアクション (ZIP一括保存 & クリア) -->
@@ -511,10 +543,10 @@ const getUnitsCountString = (matchedIndex: number) => {
                 class="btn-sub-action" 
                 @click="downloadAllAsZip" 
                 :disabled="xliffFiles.length === 0 || !xliffFiles.some(f => f.status === 'success') || isProcessing"
-                :title="$t('shuttle.builder.btn_download_all')"
+                :title="t('shuttle.builder.btn_download_all')"
               >
                 <Archive :size="14" />
-                <span>{{ $t('shuttle.builder.btn_download_all') }}</span>
+                <span>{{ t('shuttle.builder.btn_download_all') }}</span>
               </button>
               <button 
                 class="btn-sub-action btn-sub-clear" 
@@ -540,7 +572,7 @@ const getUnitsCountString = (matchedIndex: number) => {
       <section class="results-area">
         <div class="card full-height">
           <div class="card-header space-between">
-            <h2>{{ $t('shuttle.builder.file_list_title') }}</h2>
+            <h2>{{ t('shuttle.builder.file_list_title') }}</h2>
             <span class="badge" v-if="xliffFiles.length > 0">
               {{ xliffFiles.length }} files
             </span>
@@ -556,7 +588,7 @@ const getUnitsCountString = (matchedIndex: number) => {
                   </div>
                   <div class="status-badge-group">
                     <span class="status-badge" :class="file.status">
-                      {{ $t(`shuttle.builder.status_${file.status}`) }}
+                      {{ t(`shuttle.builder.status_${file.status}`) }}
                     </span>
                     <button class="btn-icon-clear" @click="removeXliffFile(index)">
                       <Trash2 :size="14" />
@@ -567,10 +599,10 @@ const getUnitsCountString = (matchedIndex: number) => {
                 <div class="file-item-body">
                   <!-- Match settings -->
                   <div class="matching-container">
-                    <label class="match-label">{{ $t('shuttle.builder.lbl_override') }}</label>
+                    <label class="match-label">{{ t('shuttle.builder.lbl_override') }}</label>
                     <div class="match-input-group" v-if="shwvData">
                       <select v-model="file.matchedIndex" class="select-sm match-select">
-                        <option :value="-1">{{ $t('shuttle.builder.option_no_match') }}</option>
+                        <option :value="-1">{{ t('shuttle.builder.option_no_match') }}</option>
                         <option v-if="shwvData.body.units.length > 0" :value="-2">
                           Use entire ShWvData ({{ shwvData.body.units.length }} units)
                         </option>
@@ -608,7 +640,7 @@ const getUnitsCountString = (matchedIndex: number) => {
 
           <div class="empty-state" v-else>
             <HelpCircle :size="48" class="empty-icon" />
-            <p>{{ $t('shuttle.builder.empty_files') }}</p>
+            <p>{{ t('shuttle.builder.empty_files') }}</p>
           </div>
         </div>
       </section>
@@ -678,6 +710,12 @@ const getUnitsCountString = (matchedIndex: number) => {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.sidebar-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .sidebar-title {
