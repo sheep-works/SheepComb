@@ -33,6 +33,7 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useShuttleStore } from '../stores/shuttleStore'
 import { useToast } from '../composables/useToast'
+import { useAnalytics } from '../composables/useAnalytics'
 import AppCardCollapse from '../components/common/AppCardCollapse.vue'
 import {
   initSuffolkWasm,
@@ -52,6 +53,7 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 const store = useShuttleStore()
 const toast = useToast()
+const { trackToolExecute, trackToolExport } = useAnalytics()
 
 // WASM 初期化状態
 const isWasmLoading = ref(true)
@@ -312,6 +314,12 @@ const handleExtract = async () => {
       }
     }
 
+    trackToolExecute('suffolk', 'extract', {
+      format: filterOptions.value.extractFormat,
+      file_count: inputFiles.value.length,
+      unit_count: extractedResult.value?.unitCount || 0,
+    })
+
     toast.success(`抽出が完了しました（${extractedResult.value?.unitCount || 0} ユニット）`)
   } catch (err: any) {
     console.error('Suffolk extract failed:', err)
@@ -347,6 +355,7 @@ const handleDownloadExtractResult = async () => {
       types: [{ description: 'ShWvData JSON', accept: { 'application/json': ['.json'] } }]
     })
   }
+  trackToolExport('suffolk', extractedResult.value.format, { unit_count: extractedResult.value.unitCount })
 }
 
 // 緊急救助フェイルセーフ出力
@@ -358,6 +367,7 @@ const handleExportFailsafe = async () => {
     const baseName = inputFiles.value[0]?.name || 'suffolk'
     FileIO.downloadCsv(failsafe.csv, `${baseName}.failsafe.csv`)
     FileIO.download(failsafe.txt, `${baseName}.failsafe.txt`, 'text/plain;charset=utf-8')
+    trackToolExport('suffolk', 'failsafe_csv_txt')
     toast.success('🛡️ 緊急フェイルセーフファイル（対照CSV & 訳文TXT）を出力しました')
   } catch (e: any) {
     toast.error(`フェイルセーフ出力エラー: ${e?.message || e}`)
@@ -521,6 +531,7 @@ const handleMerge = async () => {
       sourceName: skeleton.name
     }
 
+    trackToolExecute('suffolk', 'merge', { file_type: skeleton.ext })
     toast.success(`復元が完了しました: ${outName}`)
   } catch (err: any) {
     console.error('Suffolk merge failed:', err)
@@ -556,6 +567,7 @@ const handleSaveMergedDocument = async () => {
       }
     ]
   })
+  trackToolExport('suffolk', fileName.split('.').pop()?.toLowerCase() || 'document')
 }
 
 // フォーマットサイズヘルパー

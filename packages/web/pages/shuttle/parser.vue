@@ -4,22 +4,39 @@
  * 各種ファイル（XLIFF, TMX, Excel, DOCX等）をパースしてセグメント化するツール。
  * SheepShuttle コンポーネントを直接使用して解析を行います。
  */
+import { ref, computed, onMounted, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import {
+  FileUp, Search, Download, Database, Trash2, Loader2,
+  ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight,
+  ChevronsDownUp, ChevronsUpDown,
+  FileEdit, X, Check
+} from 'lucide-vue-next'
+import type { TranslationPair, GroomSheetData, ProcessorOptions } from '@sheep-family/types'
+import { SheepShuttle } from '@sheep-family/core'
+import { useShuttleStore } from '../../stores/shuttleStore'
+import { useGroomStore } from '../../stores/groomStore'
+import { useToast } from '../../composables/useToast'
+import { useAnalytics } from '../../composables/useAnalytics'
+import { FileIO } from '../../utils/fileIO'
+import AppCardCollapse from '../../components/common/AppCardCollapse.vue'
+import ManualLink from '../../components/ManualLink.vue'
+
 definePageMeta({
   title: 'Parser (構文解析)',
   icon: 'database',
 })
 
-import { ref, computed, onMounted } from 'vue'
-import { FileUp, Search, Download, Database, Trash2, Loader2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, FileEdit, X, Check } from 'lucide-vue-next'
-// Note: Using relative paths instead of Nuxt aliases (~~, ~, @) to ensure stable resolution.
-import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import { useShuttleStore } from '../../stores/shuttleStore'
-import { useGroomStore } from '../../stores/groomStore'
-import { SheepShuttle } from '@sheep-family/core'
-import { FileIO } from '../../utils/fileIO'
-import AppCardCollapse from '../../components/common/AppCardCollapse.vue'
+const toast = useToast()
+const { trackToolExecute, trackToolExport } = useAnalytics()
 
+// ストアおよびコンポーネントの状態管理
+const store = useShuttleStore()
+const groomStore = useGroomStore()
+
+const MANUAL_URL_PARSER = 'https://lambuage.com/sheep-comb/02_steps_desc.html#%E3%82%B9%E3%83%86%E3%83%83%E3%83%95%E3%82%9A-1-%E3%83%86%E3%82%99%E3%83%BC%E3%82%BF%E3%81%AE%E6%8A%BD%E5%87%BA-%E6%8A%BD%E5%87%BA%E3%83%98%E3%82%9A%E3%83%BC%E3%82%B7%E3%82%99'
+const MANUAL_URL_FILTER = 'https://lambuage.com/sheep-comb/02_steps_desc.html#%E3%82%B9%E3%83%86%E3%83%83%E3%83%95%E3%82%9A-2-%E3%83%86%E3%82%99%E3%83%BC%E3%82%BF%E3%81%AE%E9%99%A4%E5%A4%96%E3%83%BB%E7%B5%9E%E3%82%8A%E8%BE%BC%E3%81%BF-%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%83%BB%E3%82%B5%E3%83%B3%E3%83%95%E3%82%9A%E3%83%AA%E3%83%B3%E3%82%AF%E3%82%99'
 
 const isSidebarCollapsed = ref(false)
 
@@ -46,10 +63,6 @@ onMounted(() => {
     }
   }
 })
-
-// ストアおよびコンポーネントの状態管理
-const store = useShuttleStore()
-const groomStore = useGroomStore()
 
 const hasGroomData = computed(() => {
   return groomStore.currentBlocks.length > 0 || (groomStore.sheets && groomStore.sheets.some(s => s.blocks && s.blocks.length > 0))
@@ -79,17 +92,18 @@ function importFromGroom() {
     }
   }
   selectedFiles.value = []
-  store.importFromGroom(groomStore.sheets)
+  store.importFromGroom(groomStore.sheets as unknown as GroomSheetData[])
   currentPage.value = 1
   hasParsed.value = true
   store.setStatus(`🐑 Groom から ${store.unitCount} 件のセグメントを取り込みました`, 'success')
   isActionsOpen.value = true
+  trackToolExecute('parser', 'import_from_groom', { unit_count: store.unitCount })
 }
 const fileInput = ref<HTMLInputElement | null>(null)
 const isProcessing = computed(() => store.isLoading || store.isProgressing)
 const statusMsg = computed(() => {
   if (store.isProgressing) {
-    return { text: store.progressText || 'Processing in background...', type: 'info' }
+    return { text: store.progressText || 'Processing in background...', type: 'info' as const }
   }
   return store.statusMsg
 })
@@ -98,6 +112,17 @@ const statusMsg = computed(() => {
 const isUploadOpen = ref(true)
 const isActionsOpen = ref(true)
 const isFilterOpen = ref(false)
+
+const hasAnyCardOpen = computed(() =>
+  isUploadOpen.value || isActionsOpen.value || (store.hasUnits && isFilterOpen.value)
+)
+
+const toggleAllCards = () => {
+  const next = !hasAnyCardOpen.value
+  isUploadOpen.value = next
+  isActionsOpen.value = next
+  isFilterOpen.value = next
+}
 
 // データ上書きスイッチ (デフォルト: true)
 const isOverwrite = ref(true)
@@ -128,13 +153,18 @@ watch(isOverwrite, (val) => {
 const countUnit = ref<'CHARA' | 'WORD'>('CHARA')
 const unitCounts = computed(() => {
   if (!store.hasUnits) return { src: 0, tgt: 0 }
-  return store.shuttle.manager.countUnits(store.units, countUnit.value)
+  return store.shuttle?.manager?.countUnits(store.units, countUnit.value) ?? { src: 0, tgt: 0 }
+})
+
+// 備考（Note）列の存在判定
+const hasNotes = computed(() => {
+  return store.units.some(s => Boolean(s.note))
 })
 
 // Pagination logic
 const currentPage = ref(1)
 const itemsPerPage = 100
-const paginatedUnits = computed(() => {
+const paginatedUnits = computed<TranslationPair[]>(() => {
   const start = (currentPage.value - 1) * itemsPerPage
   const end = start + itemsPerPage
   return store.units.slice(start, end)
@@ -277,6 +307,13 @@ const parseFiles = async () => {
     currentPage.value = 1
     hasParsed.value = true
 
+    const exts = Array.from(new Set(selectedFiles.value.map(f => f.name.split('.').pop()?.toLowerCase() || 'unknown'))).join(',')
+    trackToolExecute('parser', 'parse', {
+      file_type: exts,
+      file_count: selectedFiles.value.length,
+      unit_count: store.unitCount,
+    })
+
     store.setStatus(t('shuttle.parser.msg_parse_success'), 'success')
   } catch (e: any) {
     console.error('Parse error:', e)
@@ -293,16 +330,17 @@ const exportResults = (format: 'json' | 'csv') => {
     FileIO.downloadJson(store.units, 'parsed_results.json')
   } else {
     // getCsv() converts store.units directly to CSV string
-    const csv = store.shuttle.getCsv()
+    const csv = store.shuttle?.getCsv() ?? ''
     FileIO.downloadCsv(csv, 'parsed_results.csv')
   }
+  trackToolExport('parser', format, { unit_count: store.unitCount })
 }
 
 // --- フィルタ設定 ---
-const filterOptions = ref({
+const filterOptions = ref<ProcessorOptions>({
   toFilterDuplicate: false,
-  filterLevel: 'SRC_TGT_NOTE' as 'SRC' | 'SRC_TGT' | 'SRC_TGT_NOTE',
-  toFilterDnt: null as 'digit' | 'eng' | 'digit eng' | null,
+  filterLevel: 'SRC_TGT_NOTE',
+  toFilterDnt: null,
   toFilterLock: false
 })
 
@@ -311,9 +349,18 @@ const filterOptions = ref({
  */
 const applyFilters = () => {
   if (!store.hasUnits) return
+  const prevCount = store.unitCount
   store.process(filterOptions.value)
   currentPage.value = 1
-  store.setStatus(t('shuttle.parser.msg_filter_applied'), 'success')
+  const removedCount = Math.max(0, prevCount - store.unitCount)
+
+  const message = removedCount > 0
+    ? t('shuttle.parser.msg_filter_applied_with_count', { count: removedCount })
+    : t('shuttle.parser.msg_filter_applied_none')
+
+  store.setStatus(message, 'success')
+  toast.success(message)
+  trackToolExecute('parser', 'filter', { removed_count: removedCount })
 }
 
 // --- サンプリング設定 ---
@@ -340,6 +387,7 @@ const applySampling = () => {
   store.sampling(samplingTotalChars.value, seed)
   currentPage.value = 1
   store.setStatus(t('shuttle.parser.msg_sampling_applied', { chars: samplingTotalChars.value, seed }), 'success')
+  trackToolExecute('parser', 'sampling', { unit_count: store.unitCount })
 }
 
 // --- 直接入力 (Direct Input) モーダル ---
@@ -426,6 +474,7 @@ function applyDirectInput() {
   hasParsed.value = true
   closeDirectInputModal()
   store.setStatus(`直接入力から ${pairs.length} 件のセグメントを取り込みました`, 'success')
+  trackToolExecute('parser', 'direct_input', { unit_count: pairs.length })
 }
 </script>
 
@@ -439,13 +488,13 @@ function applyDirectInput() {
           v-if="isSidebarCollapsed"
           class="sidebar-mini"
           @click="toggleSidebar"
-          :title="$t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
+          :title="t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
         >
           <button
             type="button"
             class="btn-toggle-sidebar mini-toggle"
             @click.stop="toggleSidebar"
-            :title="$t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
+            :title="t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
             aria-label="Expand sidebar"
           >
             <ChevronsRight :size="16" />
@@ -456,7 +505,7 @@ function applyDirectInput() {
           <div
             v-if="store.hasUnits"
             class="mini-badge"
-            :title="$t('shuttle.parser.segments', { count: store.unitCount })"
+            :title="t('shuttle.parser.segments', { count: store.unitCount })"
           >
             {{ store.unitCount }}
           </div>
@@ -469,32 +518,43 @@ function applyDirectInput() {
               <Database :size="15" class="header-icon" />
               <span class="sidebar-title">Parser</span>
             </div>
-            <button
-              type="button"
-              class="btn-toggle-sidebar"
-              @click="toggleSidebar"
-              :title="$t('tools.batch.collapse_sidebar') || 'サイドバーを折りたたむ'"
-              aria-label="Collapse sidebar"
-            >
-              <ChevronsLeft :size="16" />
-            </button>
+            <div class="sidebar-header-actions">
+              <button
+                type="button"
+                class="btn-toggle-sidebar"
+                @click="toggleAllCards"
+                :title="hasAnyCardOpen ? t('common.collapse_all') : t('common.expand_all')"
+                :aria-label="hasAnyCardOpen ? t('common.collapse_all') : t('common.expand_all')"
+              >
+                <ChevronsDownUp v-if="hasAnyCardOpen" :size="15" />
+                <ChevronsUpDown v-else :size="15" />
+              </button>
+              <button
+                type="button"
+                class="btn-toggle-sidebar"
+                @click="toggleSidebar"
+                :title="t('tools.batch.collapse_sidebar') || 'サイドバーを折りたたむ'"
+                aria-label="Collapse sidebar"
+              >
+                <ChevronsLeft :size="16" />
+              </button>
+            </div>
           </div>
         <!-- 1. アップロードセクション -->
-        <AppCardCollapse :title="$t('shuttle.parser.upload_title')" v-model:open="isUploadOpen" class="sidebar-card">
+        <AppCardCollapse :title="t('shuttle.parser.upload_title')" v-model:open="isUploadOpen" class="sidebar-card">
           <template #actions>
             <ManualLink
-              href="https://lambuage.com/sheep-comb/02_steps_desc.html#%E3%82%B9%E3%83%86%E3%83%83%E3%83%95%E3%82%9A-1-%E3%83%86%E3%82%99%E3%83%BC%E3%82%BF%E3%81%AE%E6%8A%BD%E5%87%BA-%E6%8A%BD%E5%87%BA%E3%83%98%E3%82%9A%E3%83%BC%E3%82%B7%E3%82%99"
-              :label="$t('manual.steps.parser')"
+              :href="MANUAL_URL_PARSER"
+              :label="t('manual.steps.parser')"
               compact
             />
           </template>
 
           <div class="drop-zone" @drop="handleFileDrop" @dragover.prevent @click="fileInput?.click()">
             <FileUp :size="24" class="drop-icon" />
-            <p v-if="selectedFiles.length === 0">{{ $t('shuttle.parser.drag_drop') }}</p>
-            <p v-else class="file-count">{{ $t('shuttle.parser.files_selected', { count: selectedFiles.length }) }}</p>
+            <p v-if="selectedFiles.length === 0">{{ t('shuttle.parser.drag_drop') }}</p>
+            <p v-else class="file-count">{{ t('shuttle.parser.files_selected', { count: selectedFiles.length }) }}</p>
             <span class="drop-ext-hint">.xlf, .mxliff, .sdlxliff, .tmx, .tbx, .xlsx, .docx, .csv, .json, .jsonl</span>
-            <span v-if="isOverwrite" class="drop-overwrite-badge">{{ $t('shuttle.parser.overwrite_badge') }}</span>
             <input
               type="file"
               ref="fileInput"
@@ -532,21 +592,21 @@ function applyDirectInput() {
 
         <!-- 2. パース実行アクション -->
         <AppCardCollapse 
-          :title="$t('shuttle.parser.actions_title')" 
+          :title="t('shuttle.parser.actions_title')" 
           v-model:open="isActionsOpen"
           class="sidebar-card"
           :class="{ disabled: isProcessing }"
         >
-          <p class="hint-text">{{ $t('shuttle.parser.actions_hint') }}</p>
+          <p class="hint-text">{{ t('shuttle.parser.actions_hint') }}</p>
 
           <div class="action-options-group">
             <!-- データ上書きスイッチ -->
-            <div class="toggle-option-row">
+            <div class="toggle-option-row" @click="isOverwrite = !isOverwrite">
               <div class="toggle-info">
-                <span class="toggle-title">{{ $t('shuttle.parser.overwrite_data') }}</span>
-                <span class="toggle-desc">{{ $t('shuttle.parser.overwrite_data_hint') }}</span>
+                <span class="toggle-title">{{ t('shuttle.parser.overwrite_data') }}</span>
+                <span class="toggle-desc">{{ t('shuttle.parser.overwrite_data_hint') }}</span>
               </div>
-              <label class="switch-toggle" :title="$t('shuttle.parser.overwrite_data')">
+              <label class="switch-toggle" :title="t('shuttle.parser.overwrite_data')" @click.stop>
                 <input type="checkbox" v-model="isOverwrite" />
                 <span class="switch-slider"></span>
               </label>
@@ -555,27 +615,27 @@ function applyDirectInput() {
             <!-- 改行で分割してパースする -->
             <label class="checkbox-label">
               <input type="checkbox" v-model="splitByNewline" />
-              <span>{{ $t('shuttle.parser.split_by_newline') }}</span>
+              <span>{{ t('shuttle.parser.split_by_newline') }}</span>
             </label>
           </div>
 
           <button class="btn primary" @click="parseFiles" :disabled="selectedFiles.length === 0 || isProcessing">
             <Loader2 v-if="isProcessing" class="spin" :size="18" />
-            <span v-else>{{ $t('shuttle.parser.btn_parse') }}</span>
+            <span v-else>{{ t('shuttle.parser.btn_parse') }}</span>
           </button>
         </AppCardCollapse>
 
         <!-- 3. フィルタ & サンプリング（データがある時） -->
         <AppCardCollapse 
           v-if="store.hasUnits"
-          :title="$t('shuttle.parser.filter_title')" 
+          :title="t('shuttle.parser.filter_title')" 
           v-model:open="isFilterOpen"
           class="sidebar-card"
         >
           <template #actions>
             <ManualLink
-              href="https://lambuage.com/sheep-comb/02_steps_desc.html#%E3%82%B9%E3%83%86%E3%83%83%E3%83%95%E3%82%9A-2-%E3%83%86%E3%82%99%E3%83%BC%E3%82%BF%E3%81%AE%E9%99%A4%E5%A4%96%E3%83%BB%E7%B5%9E%E3%82%8A%E8%BE%BC%E3%81%BF-%E3%83%95%E3%82%A3%E3%83%AB%E3%82%BF%E3%83%BB%E3%82%B5%E3%83%B3%E3%83%95%E3%82%9A%E3%83%AA%E3%83%B3%E3%82%AF%E3%82%99"
-              :label="$t('manual.steps.filter')"
+              :href="MANUAL_URL_FILTER"
+              :label="t('manual.steps.filter')"
               compact
             />
           </template>
@@ -584,7 +644,7 @@ function applyDirectInput() {
             <label class="checkbox-label" style="display: flex; align-items: center; justify-content: space-between;">
               <div style="display: flex; align-items: center; gap: 8px;">
                 <input type="checkbox" v-model="filterOptions.toFilterDuplicate" />
-                <span>{{ $t('shuttle.parser.filter_duplicate') }}</span>
+                <span>{{ t('shuttle.parser.filter_duplicate') }}</span>
               </div>
               <select v-model="filterOptions.filterLevel" class="select-sm" :disabled="!filterOptions.toFilterDuplicate" style="width: auto; padding: 2px 6px; font-size: 0.75rem;">
                 <option value="SRC">原文のみ</option>
@@ -595,41 +655,41 @@ function applyDirectInput() {
 
             <label class="checkbox-label">
               <input type="checkbox" v-model="filterOptions.toFilterLock" />
-              <span>{{ $t('shuttle.parser.filter_lock') }}</span>
+              <span>{{ t('shuttle.parser.filter_lock') }}</span>
             </label>
 
             <div class="select-group">
-              <span class="select-label">{{ $t('shuttle.parser.filter_dnt') }}</span>
+              <span class="select-label">{{ t('shuttle.parser.filter_dnt') }}</span>
               <select v-model="filterOptions.toFilterDnt" class="select-sm">
-                <option :value="null">{{ $t('shuttle.parser.dnt_none') }}</option>
-                <option value="digit">{{ $t('shuttle.parser.dnt_digit') }}</option>
-                <option value="eng">{{ $t('shuttle.parser.dnt_eng') }}</option>
-                <option value="digit eng">{{ $t('shuttle.parser.dnt_digit_eng') }}</option>
+                <option :value="null">{{ t('shuttle.parser.dnt_none') }}</option>
+                <option value="digit">{{ t('shuttle.parser.dnt_digit') }}</option>
+                <option value="eng">{{ t('shuttle.parser.dnt_eng') }}</option>
+                <option value="digit eng">{{ t('shuttle.parser.dnt_digit_eng') }}</option>
               </select>
             </div>
 
             <button class="btn-outline-action" @click="applyFilters">
-              {{ $t('shuttle.parser.btn_apply_filter') }}
+              {{ t('shuttle.parser.btn_apply_filter') }}
             </button>
 
             <div class="filter-divider"></div>
-            <h3 class="filter-title">{{ $t('shuttle.parser.sampling_title') }}</h3>
+            <h3 class="filter-title">{{ t('shuttle.parser.sampling_title') }}</h3>
             <p class="sampling-hint-text">
-              {{ $t('shuttle.parser.sampling_hint') }}
+              {{ t('shuttle.parser.sampling_hint') }}
             </p>
 
             <div class="input-group">
-              <span class="input-label">{{ $t('shuttle.parser.sampling_target') }}</span>
+              <span class="input-label">{{ t('shuttle.parser.sampling_target') }}</span>
               <input type="number" v-model.number="samplingTotalChars" class="input-sm full-width" min="1" />
             </div>
 
             <div class="input-group" style="margin-top: 8px;">
-              <span class="input-label">{{ $t('shuttle.parser.sampling_seed') }}</span>
-              <input type="number" v-model.number="samplingSeed" class="input-sm full-width" :placeholder="$t('shuttle.parser.sampling_seed_placeholder')" min="0" />
+              <span class="input-label">{{ t('shuttle.parser.sampling_seed') }}</span>
+              <input type="number" v-model.number="samplingSeed" class="input-sm full-width" :placeholder="t('shuttle.parser.sampling_seed_placeholder')" min="0" />
             </div>
 
             <button class="btn-outline-action btn-sampling" @click="applySampling" style="margin-top: 8px;">
-              {{ $t('shuttle.parser.btn_apply_sampling') }}
+              {{ t('shuttle.parser.btn_apply_sampling') }}
             </button>
           </div>
         </AppCardCollapse>
@@ -645,9 +705,9 @@ function applyDirectInput() {
         <div class="card full-height">
           <div class="card-header space-between">
             <div class="title-group" style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px; width: 100%;">
-              <h2 style="margin: 0;">{{ $t('shuttle.parser.results_title') }}</h2>
+              <h2 style="margin: 0;">{{ t('shuttle.parser.results_title') }}</h2>
               <span class="badge" v-if="store.hasUnits">
-                {{ $t('shuttle.parser.segments', { count: store.unitCount }) }}
+                {{ t('shuttle.parser.segments', { count: store.unitCount }) }}
               </span>
 
               <div v-if="store.hasUnits" style="display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 0.8rem; background: var(--bg-secondary); padding: 2px 8px; border-radius: 4px; border: 1px solid var(--border);">
@@ -678,7 +738,7 @@ function applyDirectInput() {
                   <th class="col-idx">#</th>
                   <th class="col-src">Source</th>
                   <th class="col-tgt">Target</th>
-                  <th class="col-note" v-if="store.units.some((s: TranslationPair) => s.note)">Note</th>
+                  <th class="col-note" v-if="hasNotes">Note</th>
                 </tr>
               </thead>
               <tbody>
@@ -686,7 +746,7 @@ function applyDirectInput() {
                   <td class="col-idx idx">{{ seg.idx + 1 }}</td>
                   <td class="col-src text">{{ seg.src }}</td>
                   <td class="col-tgt text">{{ seg.tgt }}</td>
-                  <td class="col-note note" v-if="store.units.some((s: TranslationPair) => s.note)">
+                  <td class="col-note note" v-if="hasNotes">
                     {{ seg.note }}
                   </td>
                 </tr>
@@ -729,7 +789,7 @@ function applyDirectInput() {
 
           <div class="empty-state" v-else>
             <Search :size="48" class="empty-icon" />
-            <p>{{ $t('shuttle.parser.empty_results') }}</p>
+            <p>{{ t('shuttle.parser.empty_results') }}</p>
           </div>
         </div>
       </section>
@@ -882,6 +942,12 @@ function applyDirectInput() {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.sidebar-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .sidebar-title {
@@ -1574,18 +1640,6 @@ td.note {
   cursor: not-allowed;
 }
 
-.drop-overwrite-badge {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 2px 8px;
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-glow, rgba(16, 185, 129, 0.15));
-  border: 1px solid var(--accent);
-  border-radius: 12px;
-}
-
 .action-options-group {
   display: flex;
   flex-direction: column;
@@ -1602,6 +1656,10 @@ td.note {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  border-radius: var(--radius-xs);
+  transition: var(--transition);
 }
 
 .toggle-info {

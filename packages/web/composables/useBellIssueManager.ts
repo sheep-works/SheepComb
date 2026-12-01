@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import type { LqaIssue, LqaIssueReview, SaveOptions } from '~/types/bell';
 import { downloadExportedFile, defaultCsvExporter, defaultJsonExporter } from '~/utils/bellExporters';
+import { useAnalytics } from '~/composables/useAnalytics';
 
 export interface ToastState {
   show: boolean;
@@ -9,6 +10,7 @@ export interface ToastState {
 }
 
 export function useBellIssueManager() {
+  const { trackToolExecute, trackToolExport } = useAnalytics();
   const issues = ref<LqaIssueReview[]>([]);
   const folderName = ref<string>('');
   const loadedFileName = ref<string>('');
@@ -113,6 +115,7 @@ export function useBellIssueManager() {
           showToast(`定期自動保存完了 (${timeStr})`, 'info');
         } else if (!silent) {
           showToast('lqa_issues_review.json に保存しました！');
+          trackToolExport('bell', 'review_json_save', { issue_count: issues.value.length });
         }
         return true;
       } catch (err: any) {
@@ -135,11 +138,13 @@ export function useBellIssueManager() {
   const downloadJson = async () => {
     await downloadExportedFile(defaultJsonExporter, issues.value);
     hasUnsavedChanges.value = false;
+    trackToolExport('bell', 'json', { issue_count: issues.value.length });
     showToast('lqa_issues_review.json をダウンロードしました');
   };
 
   const exportCsv = async () => {
     await downloadExportedFile(defaultCsvExporter, issues.value);
+    trackToolExport('bell', 'csv', { issue_count: issues.value.length });
     showToast('lqa_issues_review.csv をエクスポートしました');
   };
 
@@ -195,6 +200,7 @@ export function useBellIssueManager() {
       }));
 
       hasUnsavedChanges.value = false;
+      trackToolExecute('bell', 'load_issues', { issue_count: issues.value.length });
       showToast(`${targetJsonHandle.name} から ${issues.value.length} 件のイシューを読み込みました`);
       return true;
     } catch (err: any) {
@@ -246,6 +252,7 @@ export function useBellIssueManager() {
           severity: (item as any).severity || 'major',
         }));
         hasUnsavedChanges.value = false;
+        trackToolExecute('bell', 'load_issues', { issue_count: issues.value.length });
         showToast(`${targetFile.name} から ${issues.value.length} 件のイシューを読み込みました`);
       } catch (err: any) {
         showToast(`JSONパース失敗: ${err.message}`, 'error');

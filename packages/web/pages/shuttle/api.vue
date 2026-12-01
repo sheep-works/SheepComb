@@ -9,17 +9,22 @@ definePageMeta({
 })
 
 import { ref, computed, watch, onMounted } from 'vue'
-import { Send, Cloud, Loader2, AlertCircle, RefreshCw, Trash2, Download, Upload, RotateCcw, Check, Settings2, Copy, Layers, MessageSquareCode, ChevronsLeft, ChevronsRight } from 'lucide-vue-next'
+import { Send, Cloud, Loader2, AlertCircle, RefreshCw, Trash2, Download, Upload, RotateCcw, Check, Settings2, Copy, Layers, MessageSquareCode, ChevronsLeft, ChevronsRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-vue-next'
 // Note: Using relative paths instead of Nuxt aliases (~~, ~, @) to ensure stable resolution.
 import { useShuttleStore } from '../../stores/shuttleStore'
 import { useI18n } from 'vue-i18n'
 import AppCardCollapse from '../../components/common/AppCardCollapse.vue'
+import { useAnalytics } from '../../composables/useAnalytics'
 import type { ChunkOptions } from '@sheep-family/types'
 import defaultCheckPromptText from '../../prompts/default.md?raw'
 import defaultTransPromptText from '../../prompts/default-translation.md?raw'
 
 const store = useShuttleStore()
 const { t } = useI18n()
+const { trackToolExecute, trackToolExport } = useAnalytics()
+
+const MANUAL_URL_BOBBIN = 'https://lambuage.com/sheep-bobbin'
+const MANUAL_URL_API = 'https://lambuage.com/sheep-comb/02_steps_desc.html#%E3%82%B9%E3%83%86%E3%83%83%E3%83%95%E3%82%9A-6-ai-llm-%E3%81%B8%E3%81%AE%E4%BE%9D%E9%A0%BC-api-%E3%83%98%E3%82%9A%E3%83%BC%E3%82%B7%E3%82%99'
 
 const isSidebarCollapsed = ref(false)
 
@@ -39,6 +44,18 @@ const isProviderOpen = ref(false)
 const isChunkOpen = ref(true)
 const isPromptOpen = ref(true)
 const isSummaryOpen = ref(true)
+
+const hasAnyCardOpen = computed(() =>
+  isProviderOpen.value || isChunkOpen.value || isPromptOpen.value || (store.hasChunks && isSummaryOpen.value)
+)
+
+const toggleAllCards = () => {
+  const next = !hasAnyCardOpen.value
+  isProviderOpen.value = next
+  isChunkOpen.value = next
+  isPromptOpen.value = next
+  isSummaryOpen.value = next
+}
 
 onMounted(async () => {
   if (import.meta.client) {
@@ -284,12 +301,17 @@ async function createChunks() {
       const targetType = mode.value === 'diff' ? 'DIFF' : apiTarget.value
       store.createChunks(chunkType, chunkMaxLength.value, targetType, chunkOptions.value)
     }
+    trackToolExecute('api', 'create_chunks', {
+      mode: mode.value,
+      target: apiTarget.value,
+      chunk_count: store.chunks.length,
+    })
   } catch (e: any) {
     errorMsg.value = e.message
   }
 }
 
-async function processChunk(index: number) {
+async function processChunk(index: number, isBatch = false) {
   // 再チェック
   const ok = await store.checkConnection()
   if (!ok) {
@@ -305,6 +327,13 @@ async function processChunk(index: number) {
       promptToSend = promptToSend.replace(/{source_lang}/g, sourceLang.value).replace(/{target_lang}/g, targetLang.value);
     }
     await store.processRequests(index, apiTarget.value, promptToSend)
+    if (!isBatch) {
+      trackToolExecute('api', 'process_chunk', {
+        provider: store.provider,
+        mode: mode.value,
+        target: apiTarget.value,
+      })
+    }
   } catch (e: any) {
     errorMsg.value = e.message
   } finally {
@@ -326,9 +355,15 @@ async function processAll() {
     // 成功していないチャンクを順番に処理
     for (let i = 0; i < store.chunks.length; i++) {
       if (store.chunks[i]!.status !== 'success') {
-        await processChunk(i)
+        await processChunk(i, true)
       }
     }
+    trackToolExecute('api', 'process_all', {
+      provider: store.provider,
+      mode: mode.value,
+      target: apiTarget.value,
+      chunk_count: store.chunks.length,
+    })
   } catch (e: any) {
     errorMsg.value = e.message
   } finally {
@@ -481,6 +516,7 @@ function exportCSV() {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  trackToolExport('api', 'csv', { chunk_count: store.chunks.length });
 }
 
 function exportJSON() {
@@ -494,6 +530,7 @@ function exportJSON() {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  trackToolExport('api', 'json', { chunk_count: store.chunks.length });
 }
 
 const showReflectConfirmDialog = ref(false)
@@ -576,6 +613,7 @@ function executeReflect() {
   showReflectConfirmDialog.value = false
   if (extractedTranslations.value.size > 0) {
     store.updateTargets(extractedTranslations.value)
+    trackToolExecute('api', 'reflect_to_shuttle', { unit_count: extractedTranslations.value.size })
     store.setStatus(t('shuttle.builder.msg_success') || 'Reflected successfully!', 'success')
   }
   extractedTranslations.value = new Map()
@@ -618,9 +656,9 @@ function getStatusColor(status: string) {
     <!-- Reflect Confirmation Dialog -->
     <div v-if="showReflectConfirmDialog" class="modal-overlay">
       <div class="modal">
-        <h3>{{ $t('shuttle.api.reflect_confirm_title') }}</h3>
+        <h3>{{ t('shuttle.api.reflect_confirm_title') }}</h3>
         <p style="margin-bottom: 12px; font-size: 14px;">
-          {{ $t('shuttle.api.reflect_confirm_body', { count: reflectTargetCount }) }}
+          {{ t('shuttle.api.reflect_confirm_body', { count: reflectTargetCount }) }}
         </p>
         <div class="modal-actions">
           <button class="btn-outline" @click="cancelReflect">キャンセル</button>
@@ -637,13 +675,13 @@ function getStatusColor(status: string) {
           v-if="isSidebarCollapsed"
           class="sidebar-mini"
           @click="toggleSidebar"
-          :title="$t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
+          :title="t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
         >
           <button
             type="button"
             class="btn-toggle-sidebar mini-toggle"
             @click.stop="toggleSidebar"
-            :title="$t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
+            :title="t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
             aria-label="Expand sidebar"
           >
             <ChevronsRight :size="16" />
@@ -667,22 +705,34 @@ function getStatusColor(status: string) {
               <Cloud :size="15" class="header-icon" />
               <span class="sidebar-title">API Client</span>
             </div>
-            <button
-              type="button"
-              class="btn-toggle-sidebar"
-              @click="toggleSidebar"
-              :title="$t('tools.batch.collapse_sidebar') || 'サイドバーを折りたたむ'"
-              aria-label="Collapse sidebar"
-            >
-              <ChevronsLeft :size="16" />
-            </button>
+            <div class="sidebar-header-actions">
+              <button
+                type="button"
+                class="btn-toggle-sidebar"
+                @click="toggleAllCards"
+                :title="hasAnyCardOpen ? t('common.collapse_all') : t('common.expand_all')"
+                :aria-label="hasAnyCardOpen ? t('common.collapse_all') : t('common.expand_all')"
+              >
+                <ChevronsDownUp v-if="hasAnyCardOpen" :size="15" />
+                <ChevronsUpDown v-else :size="15" />
+              </button>
+              <button
+                type="button"
+                class="btn-toggle-sidebar"
+                @click="toggleSidebar"
+                :title="t('tools.batch.collapse_sidebar') || 'サイドバーを折りたたむ'"
+                aria-label="Collapse sidebar"
+              >
+                <ChevronsLeft :size="16" />
+              </button>
+            </div>
           </div>
         <!-- LLM Provider Settings -->
-        <AppCardCollapse v-model:open="isProviderOpen" :title="$t('shuttle.api.title_provider_settings')">
+        <AppCardCollapse v-model:open="isProviderOpen" :title="t('shuttle.api.title_provider_settings')">
           <template #header>
             <div class="card-title-group">
               <Cloud :size="16" class="header-icon" />
-              <h2 class="card-title">{{ $t('shuttle.api.title_provider_settings') }}</h2>
+              <h2 class="card-title">{{ t('shuttle.api.title_provider_settings') }}</h2>
             </div>
           </template>
           <template #actions>
@@ -693,13 +743,13 @@ function getStatusColor(status: string) {
 
           <div class="config-section">
             <div class="config-group">
-              <label class="config-label">{{ $t('shuttle.api.lbl_password') }}</label>
+              <label class="config-label">{{ t('shuttle.api.lbl_password') }}</label>
               <input 
                 type="password" 
                 v-model="store.honoxApiKey" 
                 class="prompt-textarea" 
                 style="min-height: 40px; padding: 8px;" 
-                :placeholder="$t('shuttle.api.ph_password')" 
+                :placeholder="t('shuttle.api.ph_password')" 
               />
               <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
                 <div class="status-content-inline" style="padding: 0; background: transparent; border: none;">
@@ -712,8 +762,8 @@ function getStatusColor(status: string) {
                   </button>
                 </div>
                 <ManualLink
-                  href="https://lambuage.com/sheep-bobbin"
-                  :label="$t('shuttle.api.lnk_manual')"
+                  :href="MANUAL_URL_BOBBIN"
+                  :label="t('shuttle.api.lnk_manual')"
                   compact
                   @click.stop
                 />
@@ -723,17 +773,17 @@ function getStatusColor(status: string) {
         </AppCardCollapse>
 
         <!-- Chunk Settings & Creation Card -->
-        <AppCardCollapse v-model:open="isChunkOpen" :title="$t('shuttle.api.title_chunks')">
+        <AppCardCollapse v-model:open="isChunkOpen" :title="t('shuttle.api.title_chunks')">
           <template #header>
             <div class="card-title-group">
               <Layers :size="16" class="header-icon" />
-              <h2 class="card-title">{{ $t('shuttle.api.title_chunks') }}</h2>
+              <h2 class="card-title">{{ t('shuttle.api.title_chunks') }}</h2>
             </div>
           </template>
           <template #actions>
             <ManualLink
-              href="https://lambuage.com/sheep-comb/02_steps_desc.html#%E3%82%B9%E3%83%86%E3%83%83%E3%83%95%E3%82%9A-6-ai-llm-%E3%81%B8%E3%81%AE%E4%BE%9D%E9%A0%BC-api-%E3%83%98%E3%82%9A%E3%83%BC%E3%82%B7%E3%82%99"
-              :label="$t('manual.steps.api')"
+              :href="MANUAL_URL_API"
+              :label="t('manual.steps.api')"
               compact
               @click.stop
             />
@@ -741,7 +791,7 @@ function getStatusColor(status: string) {
 
           <div class="config-section">
             <div class="config-group">
-              <label class="config-label">{{ $t('shuttle.api.lbl_chunk_mode') }}</label>
+              <label class="config-label">{{ t('shuttle.api.lbl_chunk_mode') }}</label>
               <div class="radio-group">
                 <div v-for="m in modes" :key="m.id" class="radio-item" :class="{ active: mode === m.id }"
                   @click="mode = m.id" :title="m.desc">
@@ -766,7 +816,7 @@ function getStatusColor(status: string) {
             </div>
 
             <div class="config-group">
-              <label class="config-label">{{ $t('shuttle.api.lbl_req_type') }}</label>
+              <label class="config-label">{{ t('shuttle.api.lbl_req_type') }}</label>
               <div class="source-tabs">
                 <button v-for="t in requestTargets" :key="t.id" class="source-tab"
                   :class="{ active: requestTarget === t.id }" @click="requestTarget = t.id as any">
@@ -814,30 +864,30 @@ function getStatusColor(status: string) {
 
             <div class="button-row">
               <button class="btn-action secondary full-width" @click="createChunks" :disabled="!store.hasUnits && !store.hasData && (mode !== 'direct' || !directInputText.trim())">
-                <RefreshCw :size="16" /> {{ $t('shuttle.api.btn_create_chunks') }}
+                <RefreshCw :size="16" /> {{ t('shuttle.api.btn_create_chunks') }}
               </button>
             </div>
           </div>
         </AppCardCollapse>
 
         <!-- Prompt & Request Execution Card -->
-        <AppCardCollapse v-model:open="isPromptOpen" :title="$t('shuttle.api.title_prompt')">
+        <AppCardCollapse v-model:open="isPromptOpen" :title="t('shuttle.api.title_prompt')">
           <template #header>
             <div class="card-title-group">
               <MessageSquareCode :size="16" class="header-icon" />
-              <h2 class="card-title">{{ $t('shuttle.api.title_prompt') }}</h2>
+              <h2 class="card-title">{{ t('shuttle.api.title_prompt') }}</h2>
             </div>
           </template>
 
           <div class="config-section">
             <div class="config-group">
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <label class="config-label" style="margin-bottom: 0;">{{ $t('shuttle.api.lbl_prompt') }}</label>
+                <label class="config-label" style="margin-bottom: 0;">{{ t('shuttle.api.lbl_prompt') }}</label>
                 <div style="display: flex; gap: 4px;">
-                  <button class="btn-refresh-small" @click="resetPrompt" :title="$t('shuttle.api.btn_reset_prompt')">
+                  <button class="btn-refresh-small" @click="resetPrompt" :title="t('shuttle.api.btn_reset_prompt')">
                     <RotateCcw :size="14" />
                   </button>
-                  <button class="btn-refresh-small" @click="triggerPromptUpload" :title="$t('shuttle.api.btn_load_prompt')">
+                  <button class="btn-refresh-small" @click="triggerPromptUpload" :title="t('shuttle.api.btn_load_prompt')">
                     <Upload :size="14" />
                   </button>
                 </div>
@@ -857,17 +907,17 @@ function getStatusColor(status: string) {
               <button class="btn-action primary full-width" @click="requestWithConfirm(processAll)" :disabled="!store.hasChunks || isRequesting">
                 <Loader2 v-if="isRequesting" :size="16" class="spin" />
                 <Send v-else :size="16" />
-                {{ isRequesting ? 'リクエスト処理中...' : $t('shuttle.api.btn_process_all') }}
+                {{ isRequesting ? 'リクエスト処理中...' : t('shuttle.api.btn_process_all') }}
               </button>
             </div>
           </div>
         </AppCardCollapse>
 
-        <AppCardCollapse v-if="store.hasChunks" v-model:open="isSummaryOpen" :title="$t('shuttle.api.title_summary')">
+        <AppCardCollapse v-if="store.hasChunks" v-model:open="isSummaryOpen" :title="t('shuttle.api.title_summary')">
           <template #header>
             <div class="card-title-group">
               <Send :size="16" class="header-icon" />
-              <h2 class="card-title">{{ $t('shuttle.api.title_summary') }}</h2>
+              <h2 class="card-title">{{ t('shuttle.api.title_summary') }}</h2>
             </div>
           </template>
           <template #actions>
@@ -894,19 +944,19 @@ function getStatusColor(status: string) {
       <section class="response-area">
         <div class="card full-height">
           <div class="card-header space-between">
-            <h2>{{ $t('shuttle.api.title_list') }}</h2>
+            <h2>{{ t('shuttle.api.title_list') }}</h2>
             <div style="display: flex; gap: 8px;">
               <button class="btn-outline" @click="confirmReflect" v-if="store.hasChunks && store.chunks.some(c => c.status === 'success')" style="border-color: var(--accent); color: var(--accent);">
-                <Check :size="14" /> {{ $t('shuttle.api.btn_reflect') }}
+                <Check :size="14" /> {{ t('shuttle.api.btn_reflect') }}
               </button>
               <button class="btn-outline" @click="exportJSON" v-if="store.hasChunks">
                 <Download :size="14" /> Export JSON
               </button>
               <button class="btn-outline" @click="exportCSV" v-if="store.hasChunks">
-                <Download :size="14" /> {{ $t('shuttle.api.btn_export_csv') }}
+                <Download :size="14" /> {{ t('shuttle.api.btn_export_csv') }}
               </button>
               <button class="btn-outline" @click="clearResults" v-if="store.hasChunks">
-                <Trash2 :size="14" /> {{ $t('shuttle.api.btn_clear') }}
+                <Trash2 :size="14" /> {{ t('shuttle.api.btn_clear') }}
               </button>
             </div>
           </div>
@@ -978,8 +1028,8 @@ function getStatusColor(status: string) {
           <!-- Empty State -->
           <div class="empty-state" v-else>
             <Cloud :size="48" class="empty-icon" />
-            <p v-if="!store.hasUnits">{{ $t('shuttle.api.empty_no_units') }}</p>
-            <p v-else>{{ $t('shuttle.api.empty_no_chunks') }}</p>
+            <p v-if="!store.hasUnits">{{ t('shuttle.api.empty_no_units') }}</p>
+            <p v-else>{{ t('shuttle.api.empty_no_chunks') }}</p>
           </div>
         </div>
       </section>
@@ -1049,6 +1099,12 @@ function getStatusColor(status: string) {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.sidebar-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .sidebar-title {

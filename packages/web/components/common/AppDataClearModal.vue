@@ -122,11 +122,11 @@ const handleClear = (type: 'ALL' | 'SHUTTLE' | 'GROOM' | 'BELL' | 'OTHERS') => {
                 <Trash2 :size="20" />
               </div>
               <div>
-                <h3 class="modal-title">{{ $t('common.clear_modal.title', 'データ消去・初期化') }}</h3>
-                <p class="modal-desc">{{ $t('common.clear_modal.subtitle', '消したいデータを選択して削除をクリックしてください。この操作は取り消せません。') }}</p>
+                <h3 class="modal-title">{{ t('common.clear_modal.title', 'データ消去・初期化') }}</h3>
+                <p class="modal-desc">{{ t('common.clear_modal.subtitle', '消したいデータを選択して削除をクリックしてください。この操作は取り消せません。') }}</p>
               </div>
             </div>
-            <button class="btn-close" @click="closeModal" :aria-label="$t('common.cancel', '閉じる')">
+            <button class="btn-close" @click="closeModal" :aria-label="t('common.cancel', '閉じる')">
               <X :size="18" />
             </button>
           </div>
@@ -140,12 +140,12 @@ const handleClear = (type: 'ALL' | 'SHUTTLE' | 'GROOM' | 'BELL' | 'OTHERS') => {
                 <div class="item-info">
                   <div class="item-header-text">
                     <Sparkles :size="16" class="item-icon danger" />
-                    <span class="item-title danger">{{ $t('common.clear_modal.all_title', '全消去 (すべてのデータ)') }}</span>
+                    <span class="item-title danger">{{ t('common.clear_modal.all_title', '全消去 (すべてのデータ)') }}</span>
                   </div>
-                  <p class="item-subtext">{{ $t('common.clear_modal.all_desc', 'ブラウザ内に保存された全ツールの作業データとキャッシュを初期化します') }}</p>
+                  <p class="item-subtext">{{ t('common.clear_modal.all_desc', 'ブラウザ内に保存された全ツールの作業データとキャッシュを初期化します') }}</p>
                 </div>
                 <div class="item-controls">
-                  <label class="switch-toggle" :title="$t('common.clear_modal.toggle_unlock', '削除ロック解除')">
+                  <label class="switch-toggle" :title="t('common.clear_modal.toggle_unlock', '削除ロック解除')">
                     <input type="checkbox" v-model="toggles.all" />
                     <span class="switch-slider"></span>
                   </label>
@@ -155,7 +155,7 @@ const handleClear = (type: 'ALL' | 'SHUTTLE' | 'GROOM' | 'BELL' | 'OTHERS') => {
                     @click="handleClear('ALL')"
                   >
                     <Trash2 :size="14" />
-                    <span>{{ $t('common.clear_modal.btn_delete', '削除') }}</span>
+                    <span>{{ t('common.clear_modal.btn_delete', '削除') }}</span>
                   </button>
                 </div>
               </div>
@@ -165,12 +165,12 @@ const handleClear = (type: 'ALL' | 'SHUTTLE' | 'GROOM' | 'BELL' | 'OTHERS') => {
                 <div class="item-info">
                   <div class="item-header-text">
                     <Database :size="16" class="item-icon shuttle" />
-                    <span class="item-title">{{ $t('common.clear_modal.shuttle_title', 'SheepShuttle のデータ') }}</span>
+                    <span class="item-title">{{ t('common.clear_modal.shuttle_title', 'SheepShuttle のデータ') }}</span>
                   </div>
-                  <p class="item-subtext">{{ $t('common.clear_modal.shuttle_desc', 'パース、解析、管理、APIパイプラインの保持データ') }}</p>
+                  <p class="item-subtext">{{ t('common.clear_modal.shuttle_desc', 'パース、解析、管理、APIパイプラインの保持データ') }}</p>
                 </div>
                 <div class="item-controls">
-                  <label class="switch-toggle" :title="$t('common.clear_modal.toggle_unlock', '削除ロック解除')">
+                  <label class="switch-toggle" :title="t('common.clear_modal.toggle_unlock', '削除ロック解除')">
                     <input type="checkbox" v-model="toggles.shuttle" />
                     <span class="switch-slider"></span>
                   </label>
@@ -180,7 +180,7 @@ const handleClear = (type: 'ALL' | 'SHUTTLE' | 'GROOM' | 'BELL' | 'OTHERS') => {
                     @click="handleClear('SHUTTLE')"
                   >
                     <Trash2 :size="14" />
-                    <span>{{ $t('common.clear_modal.btn_delete', '削除') }}</span>
+                    <span>{{ t('common.clear_modal.btn_delete', '削除') }}</span>
                   </button>
                 </div>
               </div>
@@ -190,12 +190,12 @@ const handleClear = (type: 'ALL' | 'SHUTTLE' | 'GROOM' | 'BELL' | 'OTHERS') => {
                 <div class="item-info">
                   <div class="item-header-text">
                     <Scissors :size="16" class="item-icon groom" />
-                    <span class="item-title">{{ $t('common.clear_modal.groom_title', 'SheepGroom のデータ') }}</span>
+                    <span class="item-title">{{ t('common.clear_modal.groom_title', 'SheepGroom のデータ') }}</span>
                   </div>
-                  <p class="item-subtext">{{ $t('common.clear_modal.groom_desc', '対訳整列（Alignment）プロジェクトデータ') }}</p>
+                  <p class="item-subtext">{{ t('common.clear_modal.groom_desc', '対訳整列（Alignment）プロジェクトデータ') }}</p>
                 </div>
                 <div class="item-controls">
-                  <label class="switch-toggle" :title="$t('common.clear_modal.toggle_unlock', '削除ロック解除')">
+                  <label class="switch-toggle" :title="t('common.clear_modal.toggle_unlock', '削除ロック解除')">
                     <input type="checkbox" v-model="toggles.groom" />
                     <span class="switch-slider"></span>
                   </label>
@@ -205,7 +205,7 @@ const handleClear = (type: 'ALL' | 'SHUTTLE' | 'GROOM' | 'BELL' | 'OTHERS') => {
                     @click="handleClear('GROOM')"
                   >
                     <Trash2 :size="14" />
-                    <span>{{ $t('common.clear_modal.btn_delete', '削除') }}</span>
+                    <span>{{ t('common.clear_modal.btn_delete', '削除') }}</span>
                   </button>
                 </div>
               </div>
@@ -215,12 +215,12 @@ const handleClear = (type: 'ALL' | 'SHUTTLE' | 'GROOM' | 'BELL' | 'OTHERS') => {
                 <div class="item-info">
                   <div class="item-header-text">
                     <BellIcon :size="16" class="item-icon bell" />
-                    <span class="item-title">{{ $t('common.clear_modal.bell_title', 'SheepBell のデータ') }}</span>
+                    <span class="item-title">{{ t('common.clear_modal.bell_title', 'SheepBell のデータ') }}</span>
                   </div>
-                  <p class="item-subtext">{{ $t('common.clear_modal.bell_desc', 'LQA検証・ルールチェックデータ') }}</p>
+                  <p class="item-subtext">{{ t('common.clear_modal.bell_desc', 'LQA検証・ルールチェックデータ') }}</p>
                 </div>
                 <div class="item-controls">
-                  <label class="switch-toggle" :title="$t('common.clear_modal.toggle_unlock', '削除ロック解除')">
+                  <label class="switch-toggle" :title="t('common.clear_modal.toggle_unlock', '削除ロック解除')">
                     <input type="checkbox" v-model="toggles.bell" />
                     <span class="switch-slider"></span>
                   </label>
@@ -230,7 +230,7 @@ const handleClear = (type: 'ALL' | 'SHUTTLE' | 'GROOM' | 'BELL' | 'OTHERS') => {
                     @click="handleClear('BELL')"
                   >
                     <Trash2 :size="14" />
-                    <span>{{ $t('common.clear_modal.btn_delete', '削除') }}</span>
+                    <span>{{ t('common.clear_modal.btn_delete', '削除') }}</span>
                   </button>
                 </div>
               </div>
@@ -240,12 +240,12 @@ const handleClear = (type: 'ALL' | 'SHUTTLE' | 'GROOM' | 'BELL' | 'OTHERS') => {
                 <div class="item-info">
                   <div class="item-header-text">
                     <Split :size="16" class="item-icon tools" />
-                    <span class="item-title">{{ $t('common.clear_modal.others_title', 'その他のデータ') }}</span>
+                    <span class="item-title">{{ t('common.clear_modal.others_title', 'その他のデータ') }}</span>
                   </div>
-                  <p class="item-subtext">{{ $t('common.clear_modal.others_desc', 'Diff差分検証、コンコーダンス、確率チェック等のデータ') }}</p>
+                  <p class="item-subtext">{{ t('common.clear_modal.others_desc', 'Diff差分検証、コンコーダンス、確率チェック等のデータ') }}</p>
                 </div>
                 <div class="item-controls">
-                  <label class="switch-toggle" :title="$t('common.clear_modal.toggle_unlock', '削除ロック解除')">
+                  <label class="switch-toggle" :title="t('common.clear_modal.toggle_unlock', '削除ロック解除')">
                     <input type="checkbox" v-model="toggles.others" />
                     <span class="switch-slider"></span>
                   </label>
@@ -255,7 +255,7 @@ const handleClear = (type: 'ALL' | 'SHUTTLE' | 'GROOM' | 'BELL' | 'OTHERS') => {
                     @click="handleClear('OTHERS')"
                   >
                     <Trash2 :size="14" />
-                    <span>{{ $t('common.clear_modal.btn_delete', '削除') }}</span>
+                    <span>{{ t('common.clear_modal.btn_delete', '削除') }}</span>
                   </button>
                 </div>
               </div>
@@ -266,7 +266,7 @@ const handleClear = (type: 'ALL' | 'SHUTTLE' | 'GROOM' | 'BELL' | 'OTHERS') => {
           <!-- Footer -->
           <div class="modal-footer">
             <button class="btn-cancel" @click="closeModal">
-              {{ $t('common.cancel', '閉じる') }}
+              {{ t('common.cancel', '閉じる') }}
             </button>
           </div>
         </div>

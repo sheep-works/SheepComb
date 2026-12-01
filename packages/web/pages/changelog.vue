@@ -29,6 +29,35 @@ interface ReleaseEntry {
 
 const releases: ReleaseEntry[] = [
   {
+    version: '2.4.1',
+    date: '2026-12-01',
+    isLatest: true,
+    tag: {
+      ja: '不具合の修正',
+      en: 'Bug Fix',
+      zh: '修复错误'
+    },
+    summary: {
+      ja: '一部の環境で解析時の上書きモードのスイッチを操作できない不具合を修正しました',
+      en: 'Fixed an issue where the overwrite mode toggle during parsing could not be operated in some environments.',
+      zh: '修复了在部分环境中无法操作解析时覆盖模式开关的问题。'
+    },
+    items: {
+      ja: [
+        '上書きモードのスイッチの挙動を修正',
+        'Google Analytics のカスタムイベントとオプトアウト設定を追加'
+      ],
+      en: [
+        'Fixed the behavior of the overwrite mode toggle',
+        'Added Google Analytics custom events and an opt-out setting'
+      ],
+      zh: [
+        '修复了覆盖模式开关的行为',
+        '新增 Google Analytics 自定义事件及退出（Opt-out）设置'
+      ]
+    }
+  },
+  {
     version: '2.4.0',
     date: '2026-11-27',
     isLatest: true,

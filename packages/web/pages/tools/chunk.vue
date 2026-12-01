@@ -6,6 +6,9 @@ definePageMeta({
 
 import { ref, computed } from 'vue'
 import { Scissors, Layers, Trash2, Copy, Check, Pencil, ChevronDown, ChevronsUpDown } from 'lucide-vue-next'
+import { useAnalytics } from '../../composables/useAnalytics'
+
+const { trackToolExecute } = useAnalytics()
 
 const inputText = ref('')
 const chunkSize = ref(3000)
@@ -70,6 +73,7 @@ const runChunk = () => {
   
   inputText.value = result
   collapsedBlocks.value = new Set()
+  trackToolExecute('text_chunk', 'chunk', { chunk_count: chunks.length })
 }
 
 const clearChunks = () => {

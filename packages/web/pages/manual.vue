@@ -3,6 +3,9 @@ import {
   BookOpen, Video, ExternalLink, Play, 
   Database, Split, Bell as BellIcon, Search, Layers 
 } from 'lucide-vue-next'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 definePageMeta({
   title: 'Manual',
@@ -58,10 +61,10 @@ const docLinks = [
     <section class="manual-hero">
       <h1 class="hero-title">
         <span class="emoji">📖</span>
-        {{ $t('manual.title') }}
+        {{ t('manual.title') }}
       </h1>
       <p class="hero-subtitle">
-        {{ $t('manual.subtitle') }}
+        {{ t('manual.subtitle') }}
       </p>
     </section>
 
@@ -73,11 +76,11 @@ const docLinks = [
           <div class="card-icon docs-icon">
             <BookOpen :size="28" />
           </div>
-          <div class="badge docs-badge">{{ $t('manual.docs_badge') }}</div>
+          <div class="badge docs-badge">{{ t('manual.docs_badge') }}</div>
         </div>
 
         <div class="card-body">
-          <h2 class="card-title">{{ $t('manual.docs_title', 'ドキュメント目次') }}</h2>
+          <h2 class="card-title">{{ t('manual.docs_title', 'ドキュメント目次') }}</h2>
           <p class="card-desc">各機能の詳細な仕様やステップ手順ガイドに直接アクセスできます。</p>
 
           <div class="doc-toc-list">
@@ -121,18 +124,18 @@ const docLinks = [
           <div class="card-icon video-icon">
             <Video :size="28" />
           </div>
-          <div class="badge video-badge">{{ $t('manual.video_badge') }}</div>
+          <div class="badge video-badge">{{ t('manual.video_badge') }}</div>
         </div>
 
         <div class="card-body">
-          <h2 class="card-title">{{ $t('manual.video_title') }}</h2>
-          <p class="card-desc">{{ $t('manual.video_desc') }}</p>
+          <h2 class="card-title">{{ t('manual.video_title') }}</h2>
+          <p class="card-desc">{{ t('manual.video_desc') }}</p>
 
           <!-- Embedded Video Player -->
           <div class="video-container">
             <iframe
               :src="YOUTUBE_EMBED_URL"
-              :title="$t('manual.embed_title')"
+              :title="t('manual.embed_title')"
               frameborder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowfullscreen
@@ -148,7 +151,7 @@ const docLinks = [
             class="action-btn video-btn"
           >
             <Play :size="16" class="play-icon" />
-            <span>{{ $t('manual.video_btn') }}</span>
+            <span>{{ t('manual.video_btn') }}</span>
             <ExternalLink :size="18" />
           </a>
         </div>

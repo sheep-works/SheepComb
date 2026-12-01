@@ -653,9 +653,9 @@ onUnmounted(() => {
         <Sparkles :size="28" />
       </div>
       <div class="header-content">
-        <h1>{{ $t('play.edit_distance.title', '編集距離の可視化（動的計画法 DP）') }}</h1>
+        <h1>{{ t('play.edit_distance.title', '編集距離の可視化（動的計画法 DP）') }}</h1>
         <p class="subtitle">
-          {{ $t('play.edit_distance.subtitle', 'レーベンシュタイン距離の計算過程・セル遷移・CATツール一致率をステップアニメーションで体験') }}
+          {{ t('play.edit_distance.subtitle', 'レーベンシュタイン距離の計算過程・セル遷移・CATツール一致率をステップアニメーションで体験') }}
         </p>
       </div>
     </header>
@@ -671,7 +671,7 @@ onUnmounted(() => {
             </h2>
             <!-- Mode Selector Toggle -->
             <div class="mode-toggle">
-              <span class="mode-label">{{ $t('play.edit_distance.mode_label', '比較単位:') }}</span>
+              <span class="mode-label">{{ t('play.edit_distance.mode_label', '比較単位:') }}</span>
               <div class="mode-pill-group">
                 <button
                   class="mode-btn"
@@ -680,7 +680,7 @@ onUnmounted(() => {
                   title="1文字単位で比較します (日本語・CJK・単語内タイポ)"
                 >
                   <Type :size="14" />
-                  {{ $t('play.edit_distance.mode_char', '文字') }}
+                  {{ t('play.edit_distance.mode_char', '文字') }}
                 </button>
                 <button
                   class="mode-btn"
@@ -689,7 +689,7 @@ onUnmounted(() => {
                   title="スペースで区切った単語列として比較します (英語文・CATツール)"
                 >
                   <AlignLeft :size="14" />
-                  {{ $t('play.edit_distance.mode_space', '単語') }}
+                  {{ t('play.edit_distance.mode_space', '単語') }}
                 </button>
                 <button
                   class="mode-btn"
@@ -698,20 +698,20 @@ onUnmounted(() => {
                   title="ブラウザ標準のIntl.Segmenterで日本語・中国語などの形態素・分かち書き単位で比較します"
                 >
                   <Languages :size="14" />
-                  {{ $t('play.edit_distance.mode_segmenter', 'トークン') }}
+                  {{ t('play.edit_distance.mode_segmenter', 'トークン') }}
                 </button>
               </div>
             </div>
           </div>
 
           <div class="header-actions">
-            <button class="btn-tool" @click="handleSwap" :title="$t('play.edit_distance.swap', '入れ替え')">
+            <button class="btn-tool" @click="handleSwap" :title="t('play.edit_distance.swap', '入れ替え')">
               <ArrowRightLeft :size="15" />
-              <span>{{ $t('play.edit_distance.swap', '入れ替え') }}</span>
+              <span>{{ t('play.edit_distance.swap', '入れ替え') }}</span>
             </button>
-            <button class="btn-tool" @click="handleClear" :title="$t('play.edit_distance.clear', 'クリア')">
+            <button class="btn-tool" @click="handleClear" :title="t('play.edit_distance.clear', 'クリア')">
               <Trash2 :size="15" />
-              <span>{{ $t('play.edit_distance.clear', 'クリア') }}</span>
+              <span>{{ t('play.edit_distance.clear', 'クリア') }}</span>
             </button>
           </div>
         </div>
@@ -720,7 +720,7 @@ onUnmounted(() => {
           <div class="input-group">
             <label for="src-input">
               <span class="badge src">A (横 / 列)</span>
-              {{ $t('play.edit_distance.str1_label', '文字列 A (Source)') }}
+              {{ t('play.edit_distance.str1_label', '文字列 A (Source)') }}
               <span class="len-badge" :class="{ 'at-limit': tokensA.length >= (splitMode === 'char' ? 20 : 15) }">
                 {{ tokensA.length }} / {{ splitMode === 'char' ? '20 文字' : '15 単語' }}
               </span>
@@ -732,10 +732,10 @@ onUnmounted(() => {
               :maxlength="splitMode === 'char' ? 20 : 120"
               :placeholder="
                 splitMode === 'char'
-                  ? $t('play.edit_distance.str1_placeholder_char')
+                  ? t('play.edit_distance.str1_placeholder_char')
                   : splitMode === 'space'
-                  ? $t('play.edit_distance.str1_placeholder_space')
-                  : $t('play.edit_distance.str1_placeholder_segmenter')
+                  ? t('play.edit_distance.str1_placeholder_space')
+                  : t('play.edit_distance.str1_placeholder_segmenter')
               "
               class="text-input"
             />
@@ -744,7 +744,7 @@ onUnmounted(() => {
           <div class="input-group">
             <label for="tgt-input">
               <span class="badge tgt">B (縦 / 行)</span>
-              {{ $t('play.edit_distance.str2_label', '文字列 B (Target)') }}
+              {{ t('play.edit_distance.str2_label', '文字列 B (Target)') }}
               <span class="len-badge" :class="{ 'at-limit': tokensB.length >= (splitMode === 'char' ? 20 : 15) }">
                 {{ tokensB.length }} / {{ splitMode === 'char' ? '20 文字' : '15 単語' }}
               </span>
@@ -756,10 +756,10 @@ onUnmounted(() => {
               :maxlength="splitMode === 'char' ? 20 : 120"
               :placeholder="
                 splitMode === 'char'
-                  ? $t('play.edit_distance.str2_placeholder_char')
+                  ? t('play.edit_distance.str2_placeholder_char')
                   : splitMode === 'space'
-                  ? $t('play.edit_distance.str2_placeholder_space')
-                  : $t('play.edit_distance.str2_placeholder_segmenter')
+                  ? t('play.edit_distance.str2_placeholder_space')
+                  : t('play.edit_distance.str2_placeholder_segmenter')
               "
               class="text-input"
             />
@@ -777,7 +777,7 @@ onUnmounted(() => {
             :disabled="fullSolution.lenA === 0 && fullSolution.lenB === 0"
           >
             <Play :size="16" />
-            <span>{{ animStatus === 'paused' ? $t('play.edit_distance.btn_resume', '再開') : $t('play.edit_distance.btn_run', '計算を開始') }}</span>
+            <span>{{ animStatus === 'paused' ? t('play.edit_distance.btn_resume', '再開') : t('play.edit_distance.btn_run', '計算を開始') }}</span>
           </button>
           <button
             v-else
@@ -785,7 +785,7 @@ onUnmounted(() => {
             @click="handlePause"
           >
             <Pause :size="16" />
-            <span>{{ $t('play.edit_distance.btn_pause', '一時停止') }}</span>
+            <span>{{ t('play.edit_distance.btn_pause', '一時停止') }}</span>
           </button>
 
           <button
@@ -794,7 +794,7 @@ onUnmounted(() => {
             :disabled="animStatus === 'running' || animStatus === 'finished'"
           >
             <StepForward :size="16" />
-            <span>{{ $t('play.edit_distance.btn_step', '1ステップ進める') }}</span>
+            <span>{{ t('play.edit_distance.btn_step', '1ステップ進める') }}</span>
           </button>
 
           <button
@@ -803,7 +803,7 @@ onUnmounted(() => {
             :disabled="animStatus === 'finished'"
           >
             <FastForward :size="16" />
-            <span>{{ $t('play.edit_distance.btn_skip', '最後までスキップ') }}</span>
+            <span>{{ t('play.edit_distance.btn_skip', '最後までスキップ') }}</span>
           </button>
 
           <button
@@ -812,7 +812,7 @@ onUnmounted(() => {
             :disabled="animStatus === 'idle' && currentStep === -1"
           >
             <RotateCcw :size="16" />
-            <span>{{ $t('play.edit_distance.btn_reset', 'リセット') }}</span>
+            <span>{{ t('play.edit_distance.btn_reset', 'リセット') }}</span>
           </button>
         </div>
 
@@ -824,28 +824,28 @@ onUnmounted(() => {
               :class="{ active: speed === 'slow' }"
               @click="speed = 'slow'"
             >
-              {{ $t('play.edit_distance.speed_slow', '低速') }}
+              {{ t('play.edit_distance.speed_slow', '低速') }}
             </button>
             <button
               class="speed-btn"
               :class="{ active: speed === 'normal' }"
               @click="speed = 'normal'"
             >
-              {{ $t('play.edit_distance.speed_normal', '標準') }}
+              {{ t('play.edit_distance.speed_normal', '標準') }}
             </button>
             <button
               class="speed-btn"
               :class="{ active: speed === 'fast' }"
               @click="speed = 'fast'"
             >
-              {{ $t('play.edit_distance.speed_fast', '高速') }}
+              {{ t('play.edit_distance.speed_fast', '高速') }}
             </button>
             <button
               class="speed-btn"
               :class="{ active: speed === 'instant' }"
               @click="speed = 'instant'"
             >
-              {{ $t('play.edit_distance.speed_instant', '即時') }}
+              {{ t('play.edit_distance.speed_instant', '即時') }}
             </button>
           </div>
         </div>
@@ -869,7 +869,7 @@ onUnmounted(() => {
             <div>
               <h2>
                 <Layers :size="18" />
-                {{ $t('play.edit_distance.matrix_title', '動的計画法（DP）マトリックス') }}
+                {{ t('play.edit_distance.matrix_title', '動的計画法（DP）マトリックス') }}
                 <span class="dim-badge">{{ fullSolution.numRows }} × {{ fullSolution.numCols }}</span>
               </h2>
             </div>
@@ -1090,7 +1090,7 @@ onUnmounted(() => {
           <template v-else>
             <div class="commentary-header">
               <Activity :size="18" />
-              <h3>{{ $t('play.edit_distance.live_commentary', '計算解説') }}</h3>
+              <h3>{{ t('play.edit_distance.live_commentary', '計算解説') }}</h3>
             </div>
             <div class="commentary-body">
               <div class="idle-guide-box">
@@ -1115,11 +1115,11 @@ onUnmounted(() => {
           <div class="card-header">
             <h2>
               <Calculator :size="18" />
-              {{ $t('play.edit_distance.cat_title', 'CAT ツール一致率・計算式') }}
+              {{ t('play.edit_distance.cat_title', 'CAT ツール一致率・計算式') }}
             </h2>
           </div>
           <p class="section-desc">
-            {{ $t('play.edit_distance.cat_desc', 'CATツール（Trados, memoQ, Phrase等）で用いられるファジーマッチ率（概算）') }}
+            {{ t('play.edit_distance.cat_desc', 'CATツール（Trados, memoQ, Phrase等）で用いられるファジーマッチ率（概算）') }}
           </p>
 
           <div class="cat-stats-grid">
@@ -1156,7 +1156,7 @@ onUnmounted(() => {
           <div class="formula-box">
             <div class="formula-title">
               <Percent :size="14" />
-              {{ $t('play.edit_distance.formula_label', '計算式:') }}
+              {{ t('play.edit_distance.formula_label', '計算式:') }}
             </div>
             <div class="formula-math">
               <div class="formula-line">
@@ -1174,7 +1174,7 @@ onUnmounted(() => {
 
           <!-- Alignment Visualization -->
           <div class="alignment-box" v-if="animStatus === 'finished' && fullSolution.alignment.top.length > 0">
-            <div class="align-title">{{ $t('play.edit_distance.alignment_title', 'シーケンス・アライメント') }}:</div>
+            <div class="align-title">{{ t('play.edit_distance.alignment_title', 'シーケンス・アライメント') }}:</div>
             <div class="align-display">
               <div class="align-row">
                 <span class="align-lbl">A:</span>
@@ -1207,12 +1207,12 @@ onUnmounted(() => {
           <div class="card-header">
             <h2>
               <CheckCircle2 :size="18" />
-              {{ $t('play.edit_distance.operations_title', '最適変換ステップ') }}
+              {{ t('play.edit_distance.operations_title', '最適変換ステップ') }}
               <span class="dim-badge">{{ fullSolution.stepsForward.length }} ステップ</span>
             </h2>
           </div>
           <p class="section-desc">
-            {{ $t('play.edit_distance.operations_desc', 'A から B への最短変換手順') }}
+            {{ t('play.edit_distance.operations_desc', 'A から B への最短変換手順') }}
           </p>
 
           <div class="step-timeline">

@@ -6,8 +6,11 @@ definePageMeta({
 
 import { ref } from 'vue'
 import { Percent, Play, Trash2, CheckCircle, XCircle } from 'lucide-vue-next'
+import { useAnalytics } from '../../composables/useAnalytics'
 // Note: We avoid importing from vue-i18n for simple tools if not strictly required, 
 // but we will use raw text if translation keys aren't defined.
+
+const { trackToolExecute } = useAnalytics()
 
 const inputText = ref('')
 const results = ref<any>(null)
@@ -72,6 +75,7 @@ const runCheck = () => {
     difference: (scaledTotal - expectedTotal) / factor,
     highlightedText
   }
+  trackToolExecute('check_percentage', 'check', { match_count: valuesStr.length })
 }
 
 const clearAll = () => {

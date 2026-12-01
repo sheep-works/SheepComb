@@ -2,6 +2,8 @@
   "common": {
     "save": "Save",
     "cancel": "Cancel",
+    "collapse_all": "Collapse all",
+    "expand_all": "Expand all",
     "reset_confirm": "Are you sure you want to reset all project data? This action cannot be undone.",
     "reset_project": "Reset Project",
     "reset_all_title": "Reset All Data",
@@ -75,7 +77,9 @@
     "batch_desc": "Fast batch comparison of left/right text",
     "concordance_desc": "High-speed exact search with FlexSearch",
     "edit_distance_desc": "Visualize edit distance and transformation steps between strings",
-    "chunk_desc": "Split long texts into chunks by character count or tokens"
+    "chunk_desc": "Split long texts into chunks by character count or tokens",
+    "privacy_notice_desc": "Uploaded data and analysis results are never sent externally, and the tools work offline. Only anonymous usage statistics (such as execution counts) are collected to understand usage.",
+    "analytics_opt_out": "Do not send statistics"
   },
   "shuttle": {
     "constructor": {
@@ -108,6 +112,8 @@
       "msg_parse_success": "Parsing completed",
       "msg_error": "Error: {message}",
       "msg_filter_applied": "Filter applied",
+      "msg_filter_applied_with_count": "Filter applied ({count} lines removed)",
+      "msg_filter_applied_none": "Filter applied (no lines removed)",
       "err_sampling_target": "Target character count must be >= 1",
       "msg_sampling_applied": "Sampling applied (target: {chars}, seed: {seed})",
       "upload_title": "File Upload",

@@ -21,19 +21,21 @@ export default defineNuxtPlugin((nuxtApp) => {
     }
   }
 
-  // SPA ページ遷移時の page_view イベント送信
+  // 初回ロードおよび SPA ページ遷移時の page_view イベント送信
   const router = useRouter()
-  let isFirstLoad = true
 
-  router.afterEach((to) => {
-    const title = getPageTitle(to)
-
-    if (isFirstLoad) {
-      isFirstLoad = false
-      window.gtag('set', { page_title: title })
-      return
+  const sendPageView = (to: Parameters<Parameters<typeof router.afterEach>[0]>[0]) => {
+    try {
+      if (
+        localStorage.getItem('sheepcomb_analytics_opt_out') === 'true' ||
+        (window as any)[`ga-disable-${measurementId}`] === true
+      ) {
+        return
+      }
+    } catch {
+      // ignore
     }
-
+    const title = getPageTitle(to)
     nextTick(() => {
       window.gtag('event', 'page_view', {
         page_title: title,
@@ -42,6 +44,20 @@ export default defineNuxtPlugin((nuxtApp) => {
         send_to: measurementId,
       })
     })
+  }
+
+  // 初回マウント完了後にタイトルが確定してから page_view を送信
+  nuxtApp.hook('app:mounted', () => {
+    sendPageView(router.currentRoute.value)
+  })
+
+  let isInitialRoute = true
+  router.afterEach((to) => {
+    if (isInitialRoute) {
+      isInitialRoute = false
+      return
+    }
+    sendPageView(to)
   })
 
   return {

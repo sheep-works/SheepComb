@@ -8,7 +8,7 @@ definePageMeta({
   icon: 'settings',
 })
 import { ref, computed, onMounted } from 'vue'
-import { FileUp, Download, Scissors, Merge, FileText, FileJson, Trash2, Settings2, ShieldCheck, AlertTriangle, CheckCircle2, Filter, Sparkles, ArrowLeftRight, Copy, ChevronsLeft, ChevronsRight } from 'lucide-vue-next'
+import { FileUp, Download, Scissors, Merge, FileText, FileJson, Trash2, Settings2, ShieldCheck, AlertTriangle, CheckCircle2, Filter, Sparkles, ArrowLeftRight, Copy, ChevronsLeft, ChevronsRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-vue-next'
 import { useShuttleStore } from '../../stores/shuttleStore'
 import { FileIO } from '../../utils/fileIO'
 import { restorePlaceholders } from '@sheep-family/core'
@@ -17,9 +17,13 @@ import AppCardCollapse from '../../components/common/AppCardCollapse.vue'
 import ManualLink from '../../components/ManualLink.vue'
 import type { QaConfig, QaIssue, QaIssueType } from '@sheep-family/types'
 import { useI18n } from 'vue-i18n'
+import { useAnalytics } from '../../composables/useAnalytics'
 
 const store = useShuttleStore()
 const { t } = useI18n()
+const { trackToolExecute, trackToolExport } = useAnalytics()
+
+const MANUAL_URL_MANAGE = 'https://lambuage.com/sheep-comb/02_steps_desc.html#%E3%82%B9%E3%83%86%E3%83%83%E3%83%95%E3%82%9A-5-%E3%83%86%E3%82%99%E3%83%BC%E3%82%BF%E3%81%AE%E5%88%86%E5%89%B2%E3%81%A8%E7%AE%A1%E7%90%86-%E7%AE%A1%E7%90%86%E3%83%98%E3%82%9A%E3%83%BC%E3%82%B7%E3%82%99'
 
 const isSidebarCollapsed = ref(false)
 
@@ -62,6 +66,20 @@ const isTbOpen = ref(false)
 const isQaOpen = ref(false)
 const isSplitOpen = ref(false)
 const isExportOpen = ref(false)
+
+const hasAnyCardOpen = computed(() =>
+  isUploadOpen.value || isEditOpen.value || isTbOpen.value || isQaOpen.value || isSplitOpen.value || isExportOpen.value
+)
+
+const toggleAllCards = () => {
+  const next = !hasAnyCardOpen.value
+  isUploadOpen.value = next
+  isEditOpen.value = next
+  isTbOpen.value = next
+  isQaOpen.value = next
+  isSplitOpen.value = next
+  isExportOpen.value = next
+}
 
 // QA 状態
 const qaConfig = ref<QaConfig>({
@@ -118,6 +136,7 @@ function doRunQa() {
   qaIssues.value = store.runQa(qaConfig.value)
   hasRunQa.value = true
   activeTab.value = 'qa'
+  trackToolExecute('manage', 'run_qa', { issue_count: qaIssues.value.length })
   if (qaIssues.value.length === 0) {
     store.setStatus('QAチェック完了: 問題は検出されませんでした', 'success')
   } else {
@@ -128,6 +147,7 @@ function doRunQa() {
 function doExportQaReport() {
   if (qaIssues.value.length === 0) return
   FileIO.downloadJson(qaIssues.value, 'qa_issues.json')
+  trackToolExport('manage', 'qa_report_json', { issue_count: qaIssues.value.length })
   store.setStatus('qa_issues.json をエクスポートしました', 'success')
 }
 
@@ -165,6 +185,7 @@ function getUnitText(idx: number) {
 function doExportShwv() {
   if (!store.hasData || !store.data) return
   FileIO.downloadJson(store.data, 'project.json')
+  trackToolExport('manage', 'shwv_json')
   store.setStatus('project.json (ShWvData) をエクスポートしました', 'success')
 }
 
@@ -173,6 +194,7 @@ function doExportJson() {
   if (!store.hasData) return
   const jsonStr = store.getManagedData('UNITS')
   FileIO.downloadJson(JSON.parse(jsonStr), 'export.json')
+  trackToolExport('manage', 'json')
   store.setStatus(t('shuttle.manage.msg_export_json'), 'success')
 }
 
@@ -181,6 +203,7 @@ function doExportCsv() {
   if (!store.hasData) return
   const csv = store.getManagedData('CSV')
   FileIO.downloadCsv(csv, 'export.csv')
+  trackToolExport('manage', 'csv')
   store.setStatus(t('shuttle.manage.msg_export_csv'), 'success')
 }
 
@@ -189,6 +212,7 @@ function doExportTm() {
   if (!store.hasData) return
   const tmStr = store.getManagedData('TMS')
   FileIO.downloadJson(JSON.parse(tmStr), 'export_tm.json')
+  trackToolExport('manage', 'tm_json')
   store.setStatus(t('shuttle.manage.msg_export_tm'), 'success')
 }
 
@@ -197,6 +221,7 @@ function doExportTb() {
   if (!store.hasData) return
   const tbStr = store.getManagedData('TBS')
   FileIO.downloadJson(JSON.parse(tbStr), 'export_tb.json')
+  trackToolExport('manage', 'tb_json')
   store.setStatus(t('shuttle.manage.msg_export_tb'), 'success')
 }
 
@@ -207,6 +232,7 @@ function doSplitByFile() {
   result.forEach((pairs, name) => {
     FileIO.downloadJson(pairs, name)
   })
+  trackToolExport('manage', 'split_by_file_json', { file_count: result.size })
   store.setStatus(t('shuttle.manage.msg_split_files', { count: result.size }), 'success')
 }
 
@@ -217,6 +243,7 @@ function doSplitByLength() {
   result.forEach((pairs, name) => {
     FileIO.downloadJson(pairs, name)
   })
+  trackToolExport('manage', 'split_by_length_json', { file_count: result.size })
   store.setStatus(t('shuttle.manage.msg_split_chunks', { count: result.size }), 'success')
 }
 
@@ -225,6 +252,7 @@ function doExportJsonl() {
   if (!store.hasData) return
   const jsonl = store.getManagedData('JSONL')
   FileIO.download(jsonl, 'export.jsonl')
+  trackToolExport('manage', 'jsonl')
   store.setStatus(t('shuttle.manage.msg_export_jsonl'), 'success')
 }
 
@@ -233,6 +261,7 @@ function doChunkJsonl() {
   if (!store.data) return
   const chunkedJsonl = store.shuttle.manager.chunkJsonl(store.data, chunkLength.value)
   FileIO.download(chunkedJsonl, 'chunked.jsonl')
+  trackToolExport('manage', 'chunked_jsonl')
   store.setStatus(t('shuttle.manage.msg_export_jsonl_chunked'), 'success')
 }
 
@@ -286,6 +315,7 @@ function doApplyTerms() {
     fallbackToSrc: true,
     matchWholeWord: termMatchWholeWord.value
   })
+  trackToolExecute('manage', 'apply_terms', { updated_count: count })
   if (count > 0) {
     store.setStatus(`${count} 件のセグメントにTB用語を反映しました`, 'success')
   } else {
@@ -317,13 +347,13 @@ function doClear() {
           v-if="isSidebarCollapsed"
           class="sidebar-mini"
           @click="toggleSidebar"
-          :title="$t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
+          :title="t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
         >
           <button
             type="button"
             class="btn-toggle-sidebar mini-toggle"
             @click.stop="toggleSidebar"
-            :title="$t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
+            :title="t('tools.batch.expand_sidebar') || 'サイドバーを展開'"
             aria-label="Expand sidebar"
           >
             <ChevronsRight :size="16" />
@@ -334,7 +364,7 @@ function doClear() {
           <div
             v-if="hasData"
             class="mini-badge"
-            :title="$t('shuttle.manage.segments', { count: store.shwvUnitCount })"
+            :title="t('shuttle.manage.segments', { count: store.shwvUnitCount })"
           >
             {{ store.shwvUnitCount }}
           </div>
@@ -347,22 +377,34 @@ function doClear() {
               <Settings2 :size="15" class="header-icon" />
               <span class="sidebar-title">Manage & QA</span>
             </div>
-            <button
-              type="button"
-              class="btn-toggle-sidebar"
-              @click="toggleSidebar"
-              :title="$t('tools.batch.collapse_sidebar') || 'サイドバーを折りたたむ'"
-              aria-label="Collapse sidebar"
-            >
-              <ChevronsLeft :size="16" />
-            </button>
+            <div class="sidebar-header-actions">
+              <button
+                type="button"
+                class="btn-toggle-sidebar"
+                @click="toggleAllCards"
+                :title="hasAnyCardOpen ? t('common.collapse_all') : t('common.expand_all')"
+                :aria-label="hasAnyCardOpen ? t('common.collapse_all') : t('common.expand_all')"
+              >
+                <ChevronsDownUp v-if="hasAnyCardOpen" :size="15" />
+                <ChevronsUpDown v-else :size="15" />
+              </button>
+              <button
+                type="button"
+                class="btn-toggle-sidebar"
+                @click="toggleSidebar"
+                :title="t('tools.batch.collapse_sidebar') || 'サイドバーを折りたたむ'"
+                aria-label="Collapse sidebar"
+              >
+                <ChevronsLeft :size="16" />
+              </button>
+            </div>
           </div>
         <!-- 1. ShWvData 読み込み Card -->
-        <AppCardCollapse v-model:open="isUploadOpen" :title="$t('shuttle.manage.title_load', 'ShWvData 読み込み')">
+        <AppCardCollapse v-model:open="isUploadOpen" :title="t('shuttle.manage.title_load', 'ShWvData 読み込み')">
           <template #header>
             <div class="card-title-group">
               <FileUp :size="16" class="header-icon" />
-              <h2 class="card-title">{{ $t('shuttle.manage.title_load', 'ShWvData 読み込み') }}</h2>
+              <h2 class="card-title">{{ t('shuttle.manage.title_load', 'ShWvData 読み込み') }}</h2>
             </div>
           </template>
           <template #actions>
@@ -373,14 +415,14 @@ function doClear() {
 
           <div v-if="!hasData" class="drop-zone" @drop="handleFileDrop" @dragover.prevent @click="fileInput?.click()">
             <FileUp :size="24" class="drop-icon" />
-            <p>{{ $t('shuttle.manage.drop_json', 'ShWvData (.json) をドロップ') }}</p>
+            <p>{{ t('shuttle.manage.drop_json', 'ShWvData (.json) をドロップ') }}</p>
             <input type="file" ref="fileInput" hidden accept=".json" @change="handleFileSelect" />
           </div>
           <div v-else class="loaded-info">
-            <div class="loaded-label">{{ $t('shuttle.manage.active_data', 'ACTIVE DATA') }}</div>
-            <div class="loaded-count">{{ $t('shuttle.manage.segments', { count: store.shwvUnitCount }) }}</div>
+            <div class="loaded-label">{{ t('shuttle.manage.active_data', 'ACTIVE DATA') }}</div>
+            <div class="loaded-count">{{ t('shuttle.manage.segments', { count: store.shwvUnitCount }) }}</div>
             <button class="btn-clear-full" @click="doClear">
-              <Trash2 :size="14" /> {{ $t('shuttle.manage.btn_clear', 'クリア') }}
+              <Trash2 :size="14" /> {{ t('shuttle.manage.btn_clear', 'クリア') }}
             </button>
           </div>
         </AppCardCollapse>
@@ -511,33 +553,33 @@ function doClear() {
 
           <div class="action-list">
             <div class="action-group">
-              <h3 class="group-title">{{ $t('shuttle.manage.group_split') }}</h3>
+              <h3 class="group-title">{{ t('shuttle.manage.group_split') }}</h3>
               <button class="action-btn" @click="doSplitByFile" :disabled="!hasData">
-                <Scissors :size="16" /> {{ $t('shuttle.manage.btn_split_file') }}
+                <Scissors :size="16" /> {{ t('shuttle.manage.btn_split_file') }}
               </button>
               <div class="input-row">
-                <input type="number" v-model.number="splitLength" class="input-sm" :placeholder="$t('shuttle.manage.placeholder_chars')" />
+                <input type="number" v-model.number="splitLength" class="input-sm" :placeholder="t('shuttle.manage.placeholder_chars')" />
                 <button class="action-btn flex-1" @click="doSplitByLength" :disabled="!hasData">
-                  <Scissors :size="16" /> {{ $t('shuttle.manage.btn_split_length') }}
+                  <Scissors :size="16" /> {{ t('shuttle.manage.btn_split_length') }}
                 </button>
               </div>
             </div>
 
             <div class="action-group">
-              <h3 class="group-title">{{ $t('shuttle.manage.group_jsonl') }}</h3>
+              <h3 class="group-title">{{ t('shuttle.manage.group_jsonl') }}</h3>
               <button class="action-btn" @click="doExportJsonl" :disabled="!hasData">
-                <FileText :size="16" /> {{ $t('shuttle.manage.btn_export_jsonl') }}
+                <FileText :size="16" /> {{ t('shuttle.manage.btn_export_jsonl') }}
               </button>
               <div class="input-row">
-                <input type="number" v-model.number="chunkLength" class="input-sm" :placeholder="$t('shuttle.manage.placeholder_chars')" />
+                <input type="number" v-model.number="chunkLength" class="input-sm" :placeholder="t('shuttle.manage.placeholder_chars')" />
                 <button class="action-btn flex-1" @click="doChunkJsonl" :disabled="!hasData">
-                  <Merge :size="16" /> {{ $t('shuttle.manage.btn_chunk_jsonl') }}
+                  <Merge :size="16" /> {{ t('shuttle.manage.btn_chunk_jsonl') }}
                 </button>
               </div>
               <div class="input-row">
                 <input type="file" ref="jsonlInput" hidden accept=".jsonl" @change="doUpdateFromJsonl" />
                 <button class="action-btn flex-1" @click="jsonlInput?.click()" :disabled="!hasData">
-                  <FileUp :size="16" /> {{ $t('shuttle.manage.btn_update_jsonl') }}
+                  <FileUp :size="16" /> {{ t('shuttle.manage.btn_update_jsonl') }}
                 </button>
               </div>
             </div>
@@ -545,17 +587,17 @@ function doClear() {
         </AppCardCollapse>
 
         <!-- 6. エクスポート Card -->
-        <AppCardCollapse v-model:open="isExportOpen" :title="$t('shuttle.manage.group_export', 'エクスポート')">
+        <AppCardCollapse v-model:open="isExportOpen" :title="t('shuttle.manage.group_export', 'エクスポート')">
           <template #header>
             <div class="card-title-group">
               <Download :size="16" class="header-icon" />
-              <h2 class="card-title">{{ $t('shuttle.manage.group_export', 'エクスポート') }}</h2>
+              <h2 class="card-title">{{ t('shuttle.manage.group_export', 'エクスポート') }}</h2>
             </div>
           </template>
           <template #actions>
             <ManualLink
-              href="https://lambuage.com/sheep-comb/02_steps_desc.html#%E3%82%B9%E3%83%86%E3%83%83%E3%83%95%E3%82%9A-5-%E3%83%86%E3%82%99%E3%83%BC%E3%82%BF%E3%81%AE%E5%88%86%E5%89%B2%E3%81%A8%E7%AE%A1%E7%90%86-%E7%AE%A1%E7%90%86%E3%83%98%E3%82%9A%E3%83%BC%E3%82%B7%E3%82%99"
-              :label="$t('manual.steps.manage', 'マニュアル')"
+              :href="MANUAL_URL_MANAGE"
+              :label="t('manual.steps.manage', 'マニュアル')"
               compact
               @click.stop
             />
@@ -597,7 +639,7 @@ function doClear() {
             <div class="view-tabs">
               <button class="tab-btn" :class="{ active: activeTab === 'viewer' }" @click="activeTab = 'viewer'">
                 <FileJson :size="16" />
-                <span>{{ $t('shuttle.manage.title_viewer', 'ShWvData ビューワー') }}</span>
+                <span>{{ t('shuttle.manage.title_viewer', 'ShWvData ビューワー') }}</span>
               </button>
               <button class="tab-btn" :class="{ active: activeTab === 'qa' }" @click="activeTab = 'qa'">
                 <ShieldCheck :size="16" />
@@ -615,7 +657,7 @@ function doClear() {
               <JsonViewer v-if="hasData" :data="store.data" />
               <div class="empty-state" v-else>
                 <FileJson :size="48" class="empty-icon" />
-                <p style="white-space: pre-line">{{ $t('shuttle.manage.empty_viewer') }}</p>
+                <p style="white-space: pre-line">{{ t('shuttle.manage.empty_viewer') }}</p>
               </div>
             </template>
 
@@ -766,6 +808,12 @@ function doClear() {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.sidebar-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .sidebar-title {
