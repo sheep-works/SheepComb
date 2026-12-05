@@ -146,15 +146,19 @@ export async function extractDocx(data: ArrayBuffer): Promise<ExtractedItem[]> {
       const rows = item.getElementsByTagName('w:tr');
       for (let r = 0; r < rows.length; r++) {
         const row = rows[r];
+        if (!row) continue;
         const cells = row.getElementsByTagName('w:tc');
         const cellTexts: string[] = [];
 
         for (let c = 0; c < cells.length; c++) {
           const cell = cells[c];
+          if (!cell) continue;
           const paras = cell.getElementsByTagName('w:p');
           const pTexts: string[] = [];
           for (let p = 0; p < paras.length; p++) {
-            const pt = readWordParagraph(paras[p]);
+            const para = paras[p];
+            if (!para) continue;
+            const pt = readWordParagraph(para);
             if (pt) pTexts.push(cleanText(pt));
           }
           cellTexts.push(pTexts.join('{/}'));
@@ -187,10 +191,13 @@ function extractShapeTexts(spNode: Element): string[] {
   const paras = txBody.getElementsByTagName('a:p');
   for (let p = 0; p < paras.length; p++) {
     const para = paras[p];
+    if (!para) continue;
     let pText = '';
     const runs = para.getElementsByTagName('a:r');
     for (let r = 0; r < runs.length; r++) {
-      const t = runs[r].getElementsByTagName('a:t')[0];
+      const run = runs[r];
+      if (!run) continue;
+      const t = run.getElementsByTagName('a:t')[0];
       if (t && t.textContent) {
         pText += t.textContent;
       }
@@ -210,18 +217,26 @@ function extractTableTexts(graphicFrameNode: Element): string[] {
 
   const rows = tbl.getElementsByTagName('a:tr');
   for (let r = 0; r < rows.length; r++) {
-    const cells = rows[r].getElementsByTagName('a:tc');
+    const row = rows[r];
+    if (!row) continue;
+    const cells = row.getElementsByTagName('a:tc');
     const cellTexts: string[] = [];
     for (let c = 0; c < cells.length; c++) {
-      const txBody = cells[c].getElementsByTagName('a:txBody')[0];
+      const cell = cells[c];
+      if (!cell) continue;
+      const txBody = cell.getElementsByTagName('a:txBody')[0];
       if (txBody) {
         const paras = txBody.getElementsByTagName('a:p');
         const pTexts: string[] = [];
         for (let p = 0; p < paras.length; p++) {
-          const runs = paras[p].getElementsByTagName('a:r');
+          const para = paras[p];
+          if (!para) continue;
+          const runs = para.getElementsByTagName('a:r');
           let pt = '';
           for (let runIdx = 0; runIdx < runs.length; runIdx++) {
-            const t = runs[runIdx].getElementsByTagName('a:t')[0];
+            const run = runs[runIdx];
+            if (!run) continue;
+            const t = run.getElementsByTagName('a:t')[0];
             if (t && t.textContent) pt += t.textContent;
           }
           if (pt.trim()) pTexts.push(cleanText(pt));
@@ -257,6 +272,7 @@ export async function extractPptx(data: ArrayBuffer): Promise<ExtractedItem[]> {
 
   for (let i = 0; i < slidePaths.length; i++) {
     const slidePath = slidePaths[i];
+    if (!slidePath) continue;
     const slideNum = i + 1;
     const file = zip.file(slidePath);
     if (!file) continue;
@@ -269,7 +285,9 @@ export async function extractPptx(data: ArrayBuffer): Promise<ExtractedItem[]> {
     // 通常の図形 (p:sp)
     const shapes = doc.getElementsByTagName('p:sp');
     for (let s = 0; s < shapes.length; s++) {
-      const texts = extractShapeTexts(shapes[s]);
+      const shape = shapes[s];
+      if (!shape) continue;
+      const texts = extractShapeTexts(shape);
       if (texts.length > 0) {
         slideShapeTexts.push(texts.join('{/}'));
       }
@@ -278,7 +296,9 @@ export async function extractPptx(data: ArrayBuffer): Promise<ExtractedItem[]> {
     // テーブル等のグラフィックフレーム (p:graphicFrame)
     const gFrames = doc.getElementsByTagName('p:graphicFrame');
     for (let g = 0; g < gFrames.length; g++) {
-      const tblTexts = extractTableTexts(gFrames[g]);
+      const gFrame = gFrames[g];
+      if (!gFrame) continue;
+      const tblTexts = extractTableTexts(gFrame);
       if (tblTexts.length > 0) {
         slideShapeTexts.push(tblTexts.join('{/}'));
       }
@@ -300,7 +320,9 @@ export async function extractPptx(data: ArrayBuffer): Promise<ExtractedItem[]> {
       const noteTexts: string[] = [];
 
       for (let s = 0; s < noteShapes.length; s++) {
-        const texts = extractShapeTexts(noteShapes[s]);
+        const noteShape = noteShapes[s];
+        if (!noteShape) continue;
+        const texts = extractShapeTexts(noteShape);
         if (texts.length > 0) {
           noteTexts.push(texts.join('{/}'));
         }
@@ -360,7 +382,7 @@ export function extractPlainText(rawText: string): ExtractedItem[] {
   const results: ExtractedItem[] = [];
 
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
+    const line = (lines[i] ?? '').trim();
     if (line) {
       results.push({
         text: cleanText(line),

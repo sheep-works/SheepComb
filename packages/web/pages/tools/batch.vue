@@ -116,7 +116,7 @@ const clearAll = () => {
 const navigateToLlmApi = () => {
   const items = filteredDiff.value
   const units = items.map((item) => {
-    const record: Record<string, any> = {
+    const record: { idx: number; src: string; tgt: string; note?: string } = {
       idx: item.lineNo,
       src: item.s,
       tgt: item.d

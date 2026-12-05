@@ -230,7 +230,7 @@ const validPairsCount = computed(() => {
 function getFileName(p: string): string {
   if (!p) return '';
   const parts = p.split(/[/\\]/);
-  return parts[parts.length - 1];
+  return parts[parts.length - 1] ?? '';
 }
 
 function addPairRow() {
@@ -247,14 +247,15 @@ function removePairRow(index: number) {
 
 function onSingleFileSelect(e: Event, index: number, side: 'src' | 'tgt') {
   const input = e.target as HTMLInputElement;
-  if (!input.files || input.files.length === 0) return;
-  const file = input.files[0];
+  const file = input.files?.[0];
+  const pair = pairs.value[index];
+  if (!file || !pair) return;
   if (side === 'src') {
-    pairs.value[index].srcPath = file.name;
-    pairs.value[index].srcFile = file;
+    pair.srcPath = file.name;
+    pair.srcFile = file;
   } else {
-    pairs.value[index].tgtPath = file.name;
-    pairs.value[index].tgtFile = file;
+    pair.tgtPath = file.name;
+    pair.tgtFile = file;
   }
 }
 
@@ -268,14 +269,15 @@ function onSingleFileDrop(e: DragEvent, index: number, side: 'src' | 'tgt') {
   e.stopPropagation();
   dragOverCell.value = null;
   isCardDragging.value = false;
-  if (!e.dataTransfer || !e.dataTransfer.files || e.dataTransfer.files.length === 0) return;
-  const file = e.dataTransfer.files[0];
+  const file = e.dataTransfer?.files?.[0];
+  const pair = pairs.value[index];
+  if (!file || !pair) return;
   if (side === 'src') {
-    pairs.value[index].srcPath = file.name;
-    pairs.value[index].srcFile = file;
+    pair.srcPath = file.name;
+    pair.srcFile = file;
   } else {
-    pairs.value[index].tgtPath = file.name;
-    pairs.value[index].tgtFile = file;
+    pair.tgtPath = file.name;
+    pair.tgtFile = file;
   }
   emit('show-toast', `📄 ${file.name} を設定しました`);
 }
@@ -290,8 +292,9 @@ function processFileList(fileList: File[]) {
   if (fileList.length === 0) return;
 
   // 単一の Excel (.xlsx) で複数シートがある場合は直接アラインへ
-  if (fileList.length === 1 && fileList[0].name.toLowerCase().endsWith('.xlsx')) {
-    fileList[0].arrayBuffer().then(buf => {
+  const singleFile = fileList[0];
+  if (fileList.length === 1 && singleFile && singleFile.name.toLowerCase().endsWith('.xlsx')) {
+    singleFile.arrayBuffer().then(buf => {
       parseXlsx(buf).then(sheets => {
         if (sheets.length > 0) {
           emit('start-align', sheets);
@@ -351,6 +354,7 @@ async function startAllAlign() {
 
     for (let idx = 0; idx < validPairs.length; idx++) {
       const pair = validPairs[idx];
+      if (!pair) continue;
       const sheetName = getFileName(pair.srcPath) || `Pair ${idx + 1}`;
 
       const srcItems = pair.srcFile ? await extractFromFile(pair.srcFile) : [];

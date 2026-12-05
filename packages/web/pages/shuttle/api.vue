@@ -16,6 +16,7 @@ import { useI18n } from 'vue-i18n'
 import AppCardCollapse from '../../components/common/AppCardCollapse.vue'
 import { useAnalytics } from '../../composables/useAnalytics'
 import type { ChunkOptions } from '@sheep-family/types'
+import { decode as decodeToon } from '@toon-format/toon'
 import defaultCheckPromptText from '../../prompts/default.md?raw'
 import defaultTransPromptText from '../../prompts/default-translation.md?raw'
 
@@ -120,18 +121,18 @@ const targetLang = ref('日本語')
 const chunkMaxLength = ref<number>(4000)
 
 function applyLanguagesFromData() {
-  if (store.data?.meta?.projectInfo) {
-    if (store.data.meta.projectInfo.sourceLanguage) {
-      sourceLang.value = store.data.meta.projectInfo.sourceLanguage
+  if (store.data?.meta) {
+    if (store.data.meta.sourceLang) {
+      sourceLang.value = store.data.meta.sourceLang
     }
-    if (store.data.meta.projectInfo.targetLanguage) {
-      targetLang.value = store.data.meta.projectInfo.targetLanguage
+    if (store.data.meta.targetLang) {
+      targetLang.value = store.data.meta.targetLang
     }
   }
 }
 
 watch(() => store.data, (newData) => {
-  if (newData?.meta?.projectInfo) {
+  if (newData?.meta) {
     applyLanguagesFromData()
   }
 }, { immediate: true })
@@ -392,6 +393,56 @@ async function copyChunkData(data: string, idx: number) {
   }
 }
 
+function parseChunkData(chunkData?: string): any[] {
+  if (!chunkData) return []
+  const trimmed = chunkData.trim()
+  if (!trimmed) return []
+
+  // 1. JSON array or single JSON object
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed)
+      if (Array.isArray(parsed)) return parsed
+      if (parsed && typeof parsed === 'object') return [parsed]
+    } catch {
+      // May be TOON (which also starts with '[') or JSONL; fall through
+    }
+  }
+
+  // 2. JSONL (one JSON object per line)
+  const jsonlItems: any[] = []
+  for (const line of trimmed.split('\n')) {
+    const lineTrimmed = line.trim()
+    if (!lineTrimmed) continue
+    try {
+      const parsed = JSON.parse(lineTrimmed)
+      if (parsed && typeof parsed === 'object') {
+        jsonlItems.push(parsed)
+      }
+    } catch {
+      // ignore non-JSON lines
+    }
+  }
+  if (jsonlItems.length > 0) return jsonlItems
+
+  // 3. TOON format
+  try {
+    const decoded = decodeToon(trimmed)
+    if (Array.isArray(decoded)) return decoded
+    if (decoded && typeof decoded === 'object') return [decoded]
+  } catch {
+    try {
+      const decoded = decodeToon(trimmed, { strict: false })
+      if (Array.isArray(decoded)) return decoded
+      if (decoded && typeof decoded === 'object') return [decoded]
+    } catch {
+      // ignore invalid TOON
+    }
+  }
+
+  return []
+}
+
 function exportCSV() {
   const rows: string[] = [];
   rows.push(['Index', 'Source', 'Target', 'Note', 'IssueType', 'Detail'].join(','));
@@ -408,31 +459,7 @@ function exportCSV() {
   for (const chunk of store.chunks) {
     if (chunk.status !== 'success' || !chunk.response) continue;
 
-    let originalData: any[] = [];
-    if (chunk.data) {
-      try {
-        const trimmed = chunk.data.trim();
-        if (trimmed.startsWith('[')) {
-          const parsed = JSON.parse(trimmed);
-          if (Array.isArray(parsed)) originalData = parsed;
-          else originalData = [parsed];
-        } else {
-          // Handle JSONL (one JSON object per line)
-          const lines = trimmed.split('\n');
-          for (const line of lines) {
-            const lineTrimmed = line.trim();
-            if (!lineTrimmed) continue;
-            try {
-              originalData.push(JSON.parse(lineTrimmed));
-            } catch (e) {
-              // ignore invalid lines
-            }
-          }
-        }
-      } catch(e) {
-        // fallback
-      }
-    }
+    const originalData = parseChunkData(chunk.data);
 
     const feedbackMap = new Map<string, {issueType: string, detail: string}>();
     

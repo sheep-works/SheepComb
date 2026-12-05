@@ -241,7 +241,7 @@ function doSplitByLength() {
   if (!store.data) return
   const result = store.shuttle.manager.splitByLength(store.data, splitLength.value)
   result.forEach((pairs, name) => {
-    FileIO.downloadJson(pairs, name)
+    FileIO.downloadJson(pairs, `chunk_${name}.json`)
   })
   trackToolExport('manage', 'split_by_length_json', { file_count: result.size })
   store.setStatus(t('shuttle.manage.msg_split_chunks', { count: result.size }), 'success')

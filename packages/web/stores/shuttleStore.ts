@@ -380,7 +380,7 @@ export const useShuttleStore = defineStore('shuttle', () => {
   /**
    * API呼び出し
    */
-  async function processRequests(chunkIndex: number = -1, target: 'CHECK' | 'TRANSLATE' | 'PROOF' = 'CHECK', prompt?: string) {
+  async function processRequests(chunkIndex: number = -1, target: 'CHECK' | 'TRANSLATE' | 'PROOF' | 'DIFF' = 'CHECK', prompt?: string) {
     syncProviderOptions()
     if (!isConnected.value && !isDevOverride.value) return
     isLoading.value = true

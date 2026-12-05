@@ -29,11 +29,11 @@ const escapeHtml = (text: string): string => {
 
 function getDecimalPlaces(value: string): number {
   if (!value.includes('.')) return 0
-  return value.split('.')[1].length
+  return (value.split('.')[1] ?? '').length
 }
 
 function percentToScaledInt(value: string, scale: number): number {
-  let [integer, decimal = ''] = value.split('.')
+  let [integer = '0', decimal = ''] = value.split('.')
   decimal = decimal.padEnd(scale, '0')
   return parseInt(integer, 10) * (10 ** scale) + parseInt(decimal || '0', 10)
 }
@@ -54,7 +54,7 @@ const runCheck = () => {
     return
   }
 
-  const valuesStr = matches.map(m => m[1])
+  const valuesStr = matches.map(m => m[1] ?? '0')
   const scale = Math.max(...valuesStr.map(v => getDecimalPlaces(v)))
 
   const scaledValues = valuesStr.map(v => percentToScaledInt(v, scale))
@@ -68,7 +68,7 @@ const runCheck = () => {
 
   results.value = {
     error: null,
-    matches: matches.map(m => ({ text: m[0], value: parseFloat(m[1]) })),
+    matches: matches.map(m => ({ text: m[0], value: parseFloat(m[1] ?? '0') })),
     count: valuesStr.length,
     total: scaledTotal / factor,
     is100: scaledTotal === expectedTotal,

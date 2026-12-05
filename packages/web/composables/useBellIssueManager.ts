@@ -226,6 +226,7 @@ export function useBellIssueManager() {
     let baseFile: File | null = null;
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
+      if (!file) continue;
       mediaFilesMap.value.set(file.name, file);
       if (file.name === 'lqa_issues_review.json') {
         reviewFile = file;
@@ -234,8 +235,9 @@ export function useBellIssueManager() {
       }
     }
 
-    if (files[0].webkitRelativePath) {
-      folderName.value = files[0].webkitRelativePath.split('/')[0];
+    const firstFile = files[0];
+    if (firstFile?.webkitRelativePath) {
+      folderName.value = firstFile.webkitRelativePath.split('/')[0] ?? '';
     }
 
     const targetFile = reviewFile || baseFile;

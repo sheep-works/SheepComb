@@ -20,6 +20,7 @@
     "@pinia/nuxt": "^0.11.3",
     "@sheep-family/core": "workspace:*",
     "@sheep-family/types": "workspace:*",
+    "@toon-format/toon": "^4.4.0",
     "codemirror": "^6.0.2",
     "difflib-ts": "1.0.3",
     "flexsearch": "^0.8.212",

@@ -34,7 +34,8 @@ export const useDiffStore = defineStore('diff', () => {
     for (let i = 0; i < maxLines; i++) {
       const s = srcs[i] || ''
       const t = tgts[i] || ''
-      const note = (isUsedExtracted.value && units[i]) ? units[i].note : undefined
+      const unit = units[i]
+      const note = (isUsedExtracted.value && unit) ? unit.note : undefined
 
       const hasDiff = s !== t
       const d = DiffUtils.getDiffHtml(s, t)
