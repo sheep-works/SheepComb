@@ -29,6 +29,26 @@ interface ReleaseEntry {
 
 const releases: ReleaseEntry[] = [
   {
+    version: '2.4.2',
+    date: '2026-12-08',
+    isLatest: true,
+    tag: {
+      ja: '不具合の修正',
+      en: 'Bug Fix',
+      zh: '修复错误'
+    },
+    summary: {
+      ja: 'TOON を使った LLM 処理で CSV に原文・訳文がエクスポートされない不具合を修正しました。',
+      en: 'Fixed an issue where source and translated text were not exported to CSV during LLM processing with TOON.',
+      zh: '修复了使用 TOON 进行 LLM 处理时，原文和译文未导出到 CSV 的问题。'
+    },
+    items: {
+      ja: [],
+      en: [],
+      zh: []
+    }
+  },
+  {
     version: '2.4.1',
     date: '2026-12-01',
     isLatest: true,
