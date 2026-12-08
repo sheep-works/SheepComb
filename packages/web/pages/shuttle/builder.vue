@@ -272,7 +272,7 @@ const doBuild = async () => {
     }
 
     try {
-      let fileUnits = []
+      let fileUnits: typeof shwvData.value.body.units = []
       if (file.matchedIndex === -2) {
         fileUnits = shwvData.value.body.units
       } else if (file.matchedIndex >= 0) {

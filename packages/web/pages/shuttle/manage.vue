@@ -8,9 +8,10 @@ definePageMeta({
   icon: 'settings',
 })
 import { ref, computed, onMounted } from 'vue'
-import { FileUp, Download, Scissors, Merge, FileText, FileJson, Trash2, Settings2, ShieldCheck, AlertTriangle, CheckCircle2, Filter, Sparkles, ArrowLeftRight, Copy, ChevronsLeft, ChevronsRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-vue-next'
+import { FileUp, Download, Scissors, Merge, FileText, FileJson, Trash2, Settings2, ShieldCheck, AlertTriangle, CheckCircle2, Filter, Sparkles, ArrowLeftRight, Copy, RefreshCw, Code2, Minimize2, ChevronsLeft, ChevronsRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-vue-next'
 import { useShuttleStore } from '../../stores/shuttleStore'
 import { FileIO } from '../../utils/fileIO'
+import { initWasm, getWasm } from '../../utils/wasm'
 import { restorePlaceholders } from '@sheep-family/core'
 import JsonViewer from '../../components/JsonViewer.vue'
 import AppCardCollapse from '../../components/common/AppCardCollapse.vue'
@@ -241,7 +242,7 @@ function doSplitByLength() {
   if (!store.data) return
   const result = store.shuttle.manager.splitByLength(store.data, splitLength.value)
   result.forEach((pairs, name) => {
-    FileIO.downloadJson(pairs, name)
+    FileIO.downloadJson(pairs, `chunk_${name}.json`)
   })
   trackToolExport('manage', 'split_by_length_json', { file_count: result.size })
   store.setStatus(t('shuttle.manage.msg_split_chunks', { count: result.size }), 'success')
@@ -303,6 +304,41 @@ function handleCopyField(from: 'pre' | 'tgt', to: 'pre' | 'tgt') {
   if (!confirm(`全ユニットで ${fromLabel} の内容を ${toLabel} に上書きコピーしますか？`)) return
   const count = store.copyField(from, to, true)
   store.setStatus(`📋 ${count} 件のユニットで ${fromLabel} を ${toLabel} にコピーしました`, 'success')
+}
+
+// --- タグ加工・再解析 ---
+const isReanalyzing = ref(false)
+
+function handleRestoreHtmlTags() {
+  if (!store.hasData) return
+  if (!confirm('全ユニットのプレースホルダーと &lt;/&gt; を元のHTMLタグに復元しますか？\n※この操作は元に戻せず、元のファイル形式へのビルドはできなくなります（必要に応じて先にJSON/ShWvでバックアップしてください）。')) return
+  const count = store.restoreHtmlTags()
+  trackToolExecute('manage', 'restore_html_tags', { updated_count: count })
+  store.setStatus(`🏷️ ${count} 件のユニットでHTMLタグを復元しました`, 'success')
+}
+
+function handleMinimizeSheepTags() {
+  if (!store.hasData) return
+  if (!confirm('全ユニットで2個以上連続する {@N} を {@*N} に最小化しますか？\n※この操作は元に戻せず、元のファイル形式へのビルドはできなくなります（必要に応じて先にJSON/ShWvでバックアップしてください）。')) return
+  const count = store.minimizeSheepTags()
+  trackToolExecute('manage', 'minimize_sheep_tags', { updated_count: count })
+  store.setStatus(`✂️ ${count} 件のユニットでSheepタグを最小化しました`, 'success')
+}
+
+async function handleReanalyze() {
+  if (!store.hasData || isReanalyzing.value) return
+  isReanalyzing.value = true
+  try {
+    const wasmReady = await initWasm()
+    const wasm = wasmReady ? getWasm() : null
+    await store.analyze(wasm?.analyze_all)
+    trackToolExecute('manage', 'reanalyze', { unit_count: store.shwvUnitCount })
+    store.setStatus('🔄 現在のデータで再解析を完了しました', 'success')
+  } catch (err: any) {
+    store.setStatus(`再解析エラー: ${err?.message || err}`, 'error')
+  } finally {
+    isReanalyzing.value = false
+  }
 }
 
 // --- 用語 (TB) 一括置換処理 ---
@@ -465,6 +501,23 @@ function doClear() {
                   <Copy :size="15" /> tgt → pre コピー
                 </button>
               </div>
+            </div>
+
+            <div style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);">
+              タグの復元・最小化（チェック用加工）や現在のデータでの再解析を行います。
+            </div>
+            <div class="action-grid" style="grid-template-columns: 1fr; gap: 6px;">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                <button class="action-btn" @click="handleRestoreHtmlTags" :disabled="!hasData" title="プレースホルダーと &lt;/&gt; を元のHTMLタグに復元します（ビルド不可）">
+                  <Code2 :size="15" /> HTMLタグを復元
+                </button>
+                <button class="action-btn" @click="handleMinimizeSheepTags" :disabled="!hasData" title="2個以上連続する {@N} を {@*N} に短縮します（ビルド不可）">
+                  <Minimize2 :size="15" /> Sheepタグ最小化
+                </button>
+              </div>
+              <button class="action-btn" @click="handleReanalyze" :disabled="!hasData || isReanalyzing" title="現在のテキスト状態でTM/TB・類似度を再解析します">
+                <RefreshCw :size="15" :class="{ spin: isReanalyzing }" /> {{ isReanalyzing ? '再解析中...' : '現在のデータで再解析' }}
+              </button>
             </div>
           </div>
         </AppCardCollapse>

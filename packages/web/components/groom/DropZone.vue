@@ -103,17 +103,18 @@ const fileInput = ref<HTMLInputElement | null>(null);
 
 function handleDrop(e: DragEvent) {
   isDragging.value = false;
-  const files = e.dataTransfer?.files;
-  if (files && files.length > 0) {
-    emit('file-loaded', files[0]);
+  const file = e.dataTransfer?.files?.[0];
+  if (file) {
+    emit('file-loaded', file);
   }
 }
 
 function handleFileSelect(e: Event) {
   const target = e.target as HTMLSelectElement;
   const inputEl = target as unknown as HTMLInputElement;
-  if (inputEl.files && inputEl.files.length > 0) {
-    emit('file-loaded', inputEl.files[0]);
+  const file = inputEl.files?.[0];
+  if (file) {
+    emit('file-loaded', file);
   }
 }
 

@@ -298,6 +298,24 @@ export const useShuttleStore = defineStore('shuttle', () => {
     return count
   }
 
+  /**
+   * ShWvData の全ユニットで HTML タグ（プレースホルダーおよび &lt;/&gt;）を復元
+   */
+  function restoreHtmlTags(): number {
+    const count = shuttle.restoreHtmlTags()
+    syncState()
+    return count
+  }
+
+  /**
+   * ShWvData の全ユニットで連続する {@N} プレースホルダーを {@*N} に最小化
+   */
+  function minimizeSheepTags(): number {
+    const count = shuttle.minimizeSheepTags()
+    syncState()
+    return count
+  }
+
   function convert(projectInfo?: ProjectInfo) { shuttle.convert(projectInfo); syncState() }
   async function analyze(wasmAnalyzeAll?: any) {
     await shuttle.analyze(wasmAnalyzeAll)
@@ -380,7 +398,7 @@ export const useShuttleStore = defineStore('shuttle', () => {
   /**
    * API呼び出し
    */
-  async function processRequests(chunkIndex: number = -1, target: 'CHECK' | 'TRANSLATE' | 'PROOF' = 'CHECK', prompt?: string) {
+  async function processRequests(chunkIndex: number = -1, target: 'CHECK' | 'TRANSLATE' | 'PROOF' | 'DIFF' = 'CHECK', prompt?: string) {
     syncProviderOptions()
     if (!isConnected.value && !isDevOverride.value) return
     isLoading.value = true
@@ -589,6 +607,8 @@ export const useShuttleStore = defineStore('shuttle', () => {
     swapPreTgt,
     clearField,
     copyField,
+    restoreHtmlTags,
+    minimizeSheepTags,
     updateFromJsonl,
     // インスタンスへの直接アクセスが必要な場合用
     shuttle

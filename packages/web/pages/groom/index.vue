@@ -220,6 +220,7 @@ function handleNavigateEditor(index: number, side: 'source' | 'target', directio
 
 function handlePushDown(index: number, side: 'source' | 'target', remainingText: string, pushedText: string) {
   const currBlock = currentBlocks.value[index];
+  if (!currBlock) return;
   const sideKey = side === 'source' ? 'sourceText' : 'targetText';
 
   currBlock[sideKey] = remainingText;
@@ -309,6 +310,7 @@ function handleMergeWithNext(index: number) {
   if (index >= currentBlocks.value.length - 1) return;
   const curr = currentBlocks.value[index];
   const next = currentBlocks.value[index + 1];
+  if (!curr || !next) return;
 
   const mergedSource = [curr.sourceText, next.sourceText].filter(Boolean).join('\n');
   const mergedTarget = [curr.targetText, next.targetText].filter(Boolean).join('\n');
@@ -350,10 +352,17 @@ function handleShiftUp(index: number, side: 'source' | 'target') {
 
   // index から末尾直前までを 1 つずつ上にシフト
   for (let i = index; i < currentBlocks.value.length - 1; i++) {
-    currentBlocks.value[i][sideKey] = currentBlocks.value[i + 1][sideKey];
+    const curr = currentBlocks.value[i];
+    const next = currentBlocks.value[i + 1];
+    if (curr && next) {
+      curr[sideKey] = next[sideKey];
+    }
   }
   // 最後のブロックの当該列を空にする
-  currentBlocks.value[currentBlocks.value.length - 1][sideKey] = '';
+  const tailBlock = currentBlocks.value[currentBlocks.value.length - 1];
+  if (tailBlock) {
+    tailBlock[sideKey] = '';
+  }
 
   // 末尾ブロックが原文・訳文ともに空になった場合は末尾ブロックを削除（1ブロックのみの場合は残す）
   const lastBlock = currentBlocks.value[currentBlocks.value.length - 1];
@@ -382,10 +391,17 @@ function handleShiftDown(index: number, side: 'source' | 'target') {
 
   // 末尾から index までを後ろに1つずつシフト
   for (let i = currentBlocks.value.length - 1; i > index; i--) {
-    currentBlocks.value[i][sideKey] = currentBlocks.value[i - 1][sideKey];
+    const curr = currentBlocks.value[i];
+    const prev = currentBlocks.value[i - 1];
+    if (curr && prev) {
+      curr[sideKey] = prev[sideKey];
+    }
   }
   // 対象ブロックの当該列を空にする
-  currentBlocks.value[index][sideKey] = '';
+  const targetBlock = currentBlocks.value[index];
+  if (targetBlock) {
+    targetBlock[sideKey] = '';
+  }
 
   showToast(`⬇️ ブロック #${index + 1} の【${label}】に空枠を挿入し、以降を繰り下げました`);
 }
@@ -472,7 +488,7 @@ async function handleExportXlsx() {
   const a = document.createElement('a');
   a.href = url;
   const fileName = sheets.value.length === 1 
-    ? `${sheets.value[0].sheetName || 'aligned'}_aligned.xlsx`
+    ? `${sheets.value[0]?.sheetName || 'aligned'}_aligned.xlsx`
     : 'aligned_all.xlsx';
   a.download = fileName;
   a.click();

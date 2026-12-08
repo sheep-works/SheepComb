@@ -45,6 +45,7 @@ export async function parseXlsx(data: ArrayBuffer): Promise<SheetData[]> {
     if (sheetName.toUpperCase() === 'INPUT') continue;
 
     const worksheet = workbook.Sheets[sheetName];
+    if (!worksheet) continue;
     const rows = XLSX.utils.sheet_to_json<any[]>(worksheet, { header: 1 });
     if (!rows || rows.length <= 1) continue;
 
@@ -126,8 +127,9 @@ export function parseTsvOrText(raw: string): AlignBlock[] {
 
     if (line.includes('\t')) {
       const parts = line.split('\t');
-      if (parts.length >= 3 && parts[2].trim()) {
-        currentSection = parts[2].trim();
+      const sectionPart = parts[2]?.trim();
+      if (parts.length >= 3 && sectionPart) {
+        currentSection = sectionPart;
       }
       currentSrcLines.push(parts[0] || '');
       currentTgtLines.push(parts[1] || '');

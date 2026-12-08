@@ -60,7 +60,7 @@ watch(() => props.filename, () => {
 
 onMounted(() => {
   observer = new IntersectionObserver((entries) => {
-    if (entries[0].isIntersecting) {
+    if (entries[0]?.isIntersecting) {
       loadMedia();
       if (observer && containerRef.value) {
         observer.unobserve(containerRef.value);

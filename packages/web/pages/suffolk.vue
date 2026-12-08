@@ -315,7 +315,7 @@ const handleExtract = async () => {
     }
 
     trackToolExecute('suffolk', 'extract', {
-      format: filterOptions.value.extractFormat,
+      format: filterOptions.value.to,
       file_count: inputFiles.value.length,
       unit_count: extractedResult.value?.unitCount || 0,
     })
